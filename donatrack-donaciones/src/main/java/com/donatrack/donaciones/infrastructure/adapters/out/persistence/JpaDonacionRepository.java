@@ -38,14 +38,20 @@ public class JpaDonacionRepository implements DonacionRepository {
 
   @Override
   public List<Donacion> buscarPorEstado(EstadoDonacion estado) {
-    return jpaRepository.findByEstado(estado.name()).stream()
-        .map(DonacionMapper::toDomain)
-        .toList();
+    List<DonacionEntity> entidades = jpaRepository.findByEstadoWithJoins(estado.name());
+    if (entidades == null || entidades.isEmpty()) {
+      entidades = jpaRepository.findByEstado(estado.name());
+    }
+    return entidades.stream().map(DonacionMapper::toDomain).toList();
   }
 
   @Override
   public List<Donacion> buscarTodas() {
-    return jpaRepository.findAll().stream().map(DonacionMapper::toDomain).toList();
+    List<DonacionEntity> entidades = jpaRepository.findAllWithJoins();
+    if (entidades == null || entidades.isEmpty()) {
+      entidades = jpaRepository.findAll();
+    }
+    return entidades.stream().map(DonacionMapper::toDomain).toList();
   }
 
   @Override
@@ -91,6 +97,30 @@ public class JpaDonacionRepository implements DonacionRepository {
                     } else {
                       necesidadElegida = benefEntity.getNecesidadesDeclaradas().get(0);
                     }
+                  }
+                  if (necesidadElegida == null) {
+                    com.donatrack.donaciones.infrastructure.adapters.out.persistence.entities
+                            .NecesidadExtraordinariaEntity
+                        nuevaNec =
+                            new com.donatrack.donaciones.infrastructure.adapters.out.persistence
+                                .entities.NecesidadExtraordinariaEntity();
+                    nuevaNec.setId(UUID.randomUUID());
+                    nuevaNec.setBeneficiario(benefEntity);
+                    nuevaNec.setSubcategoriaRequerida(entity.getSubcategoriaAsignada());
+                    nuevaNec.setDescripcion("Recepción solidaria general");
+                    nuevaNec.setFechaSolicitud(LocalDateTime.now());
+                    nuevaNec.setEstado("PENDIENTE");
+                    nuevaNec.setCantidadRequerida(100.0);
+                    if (benefEntity.getNecesidadesDeclaradas() == null) {
+                      benefEntity.setNecesidadesDeclaradas(new java.util.ArrayList<>());
+                    }
+                    benefEntity.getNecesidadesDeclaradas().add(nuevaNec);
+                    benefEntity = beneficiarioJpaRepository.saveAndFlush(benefEntity);
+                    necesidadElegida =
+                        benefEntity.getNecesidadesDeclaradas().stream()
+                            .filter(n -> nuevaNec.getId().equals(n.getId()))
+                            .findFirst()
+                            .orElse(nuevaNec);
                   }
                   if (necesidadElegida != null) {
                     entity.setNecesidad(necesidadElegida);

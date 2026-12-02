@@ -26,17 +26,22 @@ import com.donatrack.donaciones.domain.entities.persona.Persona;
 import com.donatrack.donaciones.domain.entities.roles.Beneficiario;
 import com.donatrack.donaciones.domain.services.MatchmakerService;
 import com.donatrack.donaciones.infrastructure.adapters.out.client.IncentivoClient;
+import com.donatrack.donaciones.infrastructure.adapters.out.persistence.repositories.SolicitudOngJpaRepository;
+import com.donatrack.common.infrastructure.security.JwtClaimsExtractor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -60,6 +65,15 @@ public class DonacionController {
   private final DonacionOriginalRepository donacionOriginalRepository;
   private final PersonaRepository personaRepository;
   private final LogisticaPort logisticaPort;
+  private final SolicitudOngJpaRepository solicitudOngRepository;
+
+  @Value(
+      "${donatrack.jwt-secret:${JWT_SECRET:SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!}}")
+  private String jwtSecret = "SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!";
+
+  @Value(
+      "${donatrack.internal-api-key:${INTERNAL_API_KEY:donatrack-internal-key-change-in-prod}}")
+  private String internalApiKey = "donatrack-internal-key-change-in-prod";
 
   public DonacionController(
       MatchmakerService matchmakerService,
@@ -81,6 +95,34 @@ public class DonacionController {
         auditoriaDepositoJob,
         null,
         null,
+        null,
+        null);
+  }
+
+  public DonacionController(
+      MatchmakerService matchmakerService,
+      ServicioNotificaciones servicioNotificaciones,
+      IncentivoClient incentivoClient,
+      DonacionRepository donacionRepository,
+      BeneficiarioRepository beneficiarioRepository,
+      AsignacionBatchJob asignacionBatchJob,
+      RecepcionDonacionesUseCase recepcionDonacionesUseCase,
+      AuditoriaDepositoJob auditoriaDepositoJob,
+      DonacionOriginalRepository donacionOriginalRepository,
+      PersonaRepository personaRepository,
+      LogisticaPort logisticaPort) {
+    this(
+        matchmakerService,
+        servicioNotificaciones,
+        incentivoClient,
+        donacionRepository,
+        beneficiarioRepository,
+        asignacionBatchJob,
+        recepcionDonacionesUseCase,
+        auditoriaDepositoJob,
+        donacionOriginalRepository,
+        personaRepository,
+        logisticaPort,
         null);
   }
 
@@ -96,7 +138,8 @@ public class DonacionController {
       AuditoriaDepositoJob auditoriaDepositoJob,
       DonacionOriginalRepository donacionOriginalRepository,
       PersonaRepository personaRepository,
-      LogisticaPort logisticaPort) {
+      LogisticaPort logisticaPort,
+      @Autowired(required = false) SolicitudOngJpaRepository solicitudOngRepository) {
     this.matchmakerService = matchmakerService;
     this.servicioNotificaciones = servicioNotificaciones;
     this.incentivoClient = incentivoClient;
@@ -108,6 +151,7 @@ public class DonacionController {
     this.donacionOriginalRepository = donacionOriginalRepository;
     this.personaRepository = personaRepository;
     this.logisticaPort = logisticaPort;
+    this.solicitudOngRepository = solicitudOngRepository;
   }
 
   @Operation(
@@ -178,10 +222,19 @@ public class DonacionController {
       }
     }
 
+    java.util.Map<UUID, String[]> mapaDonantes =
+        donacionOriginalRepository != null
+            ? donacionOriginalRepository.obtenerMapaDonantesPorDonacion()
+            : java.util.Collections.emptyMap();
+
     List<java.util.Map<String, Object>> resultado = new java.util.ArrayList<>();
     for (Donacion d : base) {
       if (d == null || d.getId() == null) continue;
-      UUID donanteRealId = resolverPersonaDonanteId(d.getId());
+      String[] infoDonante = mapaDonantes != null ? mapaDonantes.get(d.getId()) : null;
+      UUID donanteRealId =
+          (infoDonante != null && infoDonante.length >= 1 && infoDonante[0] != null)
+              ? UUID.fromString(infoDonante[0])
+              : resolverPersonaDonanteId(d.getId());
       if (idDonante != null && !idDonante.equals(donanteRealId)) {
         continue;
       }
@@ -222,8 +275,12 @@ public class DonacionController {
       }
       item.put("descripcion", String.join(" · ", descripciones));
       item.put("cantidadTotal", cantTotal);
+      String correoDonante =
+          (infoDonante != null && infoDonante.length >= 2 && infoDonante[1] != null)
+              ? infoDonante[1]
+              : resolverCorreoDonante(d.getId());
       item.put("idDonante", donanteRealId.toString());
-      item.put("correoDonante", resolverCorreoDonante(d.getId()));
+      item.put("correoDonante", correoDonante);
 
       if (d.getEntidadAsignada() != null && d.getEntidadAsignada().getId() != null) {
         item.put("idBeneficiario", d.getEntidadAsignada().getId().toString());
@@ -250,8 +307,26 @@ public class DonacionController {
       responseCode = "400",
       description = "ID con formato inválido (debe ser UUID)",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "Acceso denegado: no es dueño de la donación ni administrador")
   @GetMapping("/donaciones/{id:[a-fA-F0-9\\-]{36}}")
-  public ResponseEntity<DonacionResponseDTO> obtenerDonacion(@PathVariable UUID id) {
+  public ResponseEntity<DonacionResponseDTO> obtenerDonacion(
+      @PathVariable UUID id, HttpServletRequest request) {
+    UUID idDonanteDueno = resolverPersonaDonanteId(id);
+    UUID callerUserId = JwtClaimsExtractor.extraerUserId(request, jwtSecret).orElse(null);
+    UUID callerPersonaId = JwtClaimsExtractor.extraerPersonaId(request, jwtSecret).orElse(null);
+    boolean esAdminOInternal =
+        JwtClaimsExtractor.esAdminOInternalService(request, internalApiKey, jwtSecret);
+
+    boolean esDueno =
+        idDonanteDueno != null
+            && (idDonanteDueno.equals(callerUserId) || idDonanteDueno.equals(callerPersonaId));
+
+    if (!esAdminOInternal && !esDueno) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
+
     return donacionRepository
         .buscarPorId(id)
         .map(
@@ -299,7 +374,14 @@ public class DonacionController {
 
     UUID idDonante = resolverPersonaDonanteId(id);
 
-    int cantidadBienes = Math.max(1, donacion.getBienes().size());
+    int cantidadBienes =
+        (int)
+            Math.max(
+                1,
+                Math.round(
+                    donacion.getBienes() != null
+                        ? donacion.getBienes().stream().mapToDouble(b -> b.getCantidad()).sum()
+                        : 1.0));
     List<String> categorias = donacion.getCategoriasString();
     if (categorias.isEmpty()) {
       categorias = List.of("Alimentos");
@@ -381,21 +463,20 @@ public class DonacionController {
       donacion.asignar(beneficiario);
       donacionRepository.guardar(donacion);
 
-      if (personaRepository != null && logisticaPort != null) {
+      if (logisticaPort != null) {
         try {
-          var personaBenefOpt = personaRepository.buscarPorRolId(beneficiario.getId());
-          if (personaBenefOpt.isPresent() && personaBenefOpt.get().getDireccion() != null) {
-            var dir = personaBenefOpt.get().getDireccion();
-            double pesoTotal = Math.max(1, donacion.getBienes().size()) * 2.5;
-            double volumenTotal = Math.max(1, donacion.getBienes().size()) * 0.5;
-            logisticaPort.solicitarRetiro(
-                donacion.getId(),
-                pesoTotal,
-                volumenTotal,
-                dir.getCalle(),
-                String.valueOf(dir.getAltura()),
-                dir.getLocalidad());
-          }
+          String[] destino =
+              com.donatrack.donaciones.application.usecases.AsignacionBatchJob
+                  .resolverDireccionDestino(beneficiario, personaRepository, solicitudOngRepository);
+          double sumaCantidad =
+              donacion.getBienes() != null
+                  ? donacion.getBienes().stream().mapToDouble(b -> b.getCantidad()).sum()
+                  : 0.0;
+          double pesoTotal =
+              sumaCantidad > 0 ? sumaCantidad : Math.max(1, donacion.getBienes().size()) * 2.5;
+          double volumenTotal = Math.max(1, donacion.getBienes().size()) * 0.5;
+          logisticaPort.solicitarRetiro(
+              donacion.getId(), pesoTotal, volumenTotal, destino[0], destino[1], destino[2]);
         } catch (Exception ignored) {
           // Tolerancia si el servicio de logística no está alcanzable en asignación directa
         }
@@ -440,7 +521,12 @@ public class DonacionController {
         donacionRepository.guardar(donacion);
       }
       if (!donacion.getBienes().isEmpty()) {
-        cantidadBienes = donacion.getBienes().size();
+        double sumaBienes =
+            donacion.getBienes().stream().mapToDouble(b -> b.getCantidad()).sum();
+        cantidadBienes =
+            sumaBienes > 0
+                ? (int) Math.max(1, Math.round(sumaBienes))
+                : donacion.getBienes().size();
       }
       if (!donacion.getCategoriasString().isEmpty()) {
         categorias = donacion.getCategoriasString();

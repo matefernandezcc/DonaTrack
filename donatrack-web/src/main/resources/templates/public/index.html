@@ -47,11 +47,14 @@
             </div>
 
             <!-- Buscador Interactivo de Remitos -->
-            <form id="hero-tracker-form" onsubmit="buscarRemitoHero(event)" style="margin: 12px 0 10px; display: flex; gap: 6px;">
+            <form id="hero-tracker-form" onsubmit="buscarRemitoHero(event)" style="margin: 12px 0 8px; display: flex; gap: 6px;">
               <input type="text" id="hero-tracker-input" aria-label="Código de remito digital a rastrear" placeholder="Ej: #DT-3300, #DT-3200..." value="#DT-3300"
-                     style="flex: 1; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.82rem; background: var(--bg); color: var(--fg);" />
-              <button type="submit" style="padding: 7px 12px; background: #0176d3; color: #fff; border: none; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">Rastrear</button>
+                     autocorrect="off" autocapitalize="characters" spellcheck="false"
+                     style="flex: 1; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg); color: var(--fg);" />
+              <button type="submit" style="min-height: 48px; min-width: 48px; padding: 10px 16px; background: var(--btn-blue-bg, #0b4a8f); color: #fff; border: none; border-radius: 6px; font-size: 0.88rem; font-weight: 700; cursor: pointer;">Rastrear</button>
             </form>
+            <div id="hero-tracker-error" role="alert" hidden
+                 style="margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; background: rgba(220, 38, 38, 0.12); color: #b91c1c; border: 1px solid rgba(220, 38, 38, 0.35);"></div>
 
             <div id="hero-tracker-details" style="font-size: 0.78rem; line-height: 1.5; color: var(--muted); margin-bottom: 10px;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
@@ -66,21 +69,9 @@
             </div>
 
             <button id="hero-tracker-proof-btn" onclick="verComprobanteHero()" type="button"
-                    style="width: 100%; padding: 8px 12px; background: var(--blue-50); color: var(--blue); border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease;">
+                    style="width: 100%; min-height: 48px; padding: 10px 14px; background: var(--blue-50); color: var(--blue); border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease;">
               Ver comprobante auditado (#DT-3300)
             </button>
-          </div>
-
-          <div class="mock mock--badge" style="width: 100%; max-width: 420px; box-sizing: border-box;">
-            <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px; flex-shrink: 0;">
-              <path d="M12 2 4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4Z" fill="#0B4A8F" />
-              <path d="m9 12 2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"
-                stroke-linejoin="round" />
-            </svg>
-            <div>
-              <strong style="font-size: 0.82rem; color: var(--fg);">ONG verificada</strong>
-              <span style="font-size: 0.75rem; color: var(--muted);">Comedor "El Faro" · Entregas auditadas con remito digital</span>
-            </div>
           </div>
         </div>
       </div>
@@ -91,29 +82,23 @@
       <div class="container story-circle__container">
         <!-- Columna Izquierda: Copy y Detalles Dinámicos de Etapa -->
         <div class="story-circle__copy">
-          <span class="eyebrow eyebrow--green">Ciclo Integral de Trazabilidad 360°</span>
           <h2 id="story-title" class="story-circle__title">
             De tu mano a quien lo necesita.<br />
             <span class="text-gradient">El círculo se cierra.</span>
           </h2>
           <p class="story-circle__lead">
-            Seguí cada etapa física y digital en tiempo real. Cuando la mercadería llega al comedor comunitario y se certifica con foto al pie del camión, el ciclo solidario se completa.
+            Seguí cada etapa desde el registro hasta la recepción certificada en destino.
           </p>
 
           <!-- Tarjeta dinámica de la etapa activa -->
           <div class="story-card" id="story-active-card">
             <div class="story-card__header">
-              <span class="pill pill--blue" id="story-stage-pill">ETAPA 01 / 05</span>
-              <span class="story-card__status" id="story-stage-status">Trazabilidad Iniciada</span>
+              <span class="pill pill--blue" id="story-stage-pill">ETAPA 01 / 06</span>
             </div>
             <h3 class="story-card__title" id="story-stage-title">Donación Realizada</h3>
             <p class="story-card__desc" id="story-stage-desc">
-              Registrás tu donación en segundos indicando tipo de bien, peso aproximado y punto de retiro o entrega. Se genera el remito digital con hash criptográfico único.
+              Registrás los bienes y se inicia el seguimiento.
             </p>
-            <div class="story-card__meta" id="story-stage-meta">
-              <span class="story-meta-badge" id="story-meta-origin">Recepción en depósito</span>
-              <span class="story-meta-points" id="story-meta-points">+10 Puntos de Impacto</span>
-            </div>
           </div>
 
           <!-- Selector Interactivo de Etapas (Pills) -->
@@ -123,7 +108,7 @@
                 <span>01</span> Registro
               </button>
               <button type="button" class="story-pill" data-step="2" role="tab" aria-selected="false" onclick="selectCircleStep(2)">
-                <span>02</span> Acopio
+                <span>02</span> Recepción
               </button>
               <button type="button" class="story-pill" data-step="3" role="tab" aria-selected="false" onclick="selectCircleStep(3)">
                 <span>03</span> En Ruta
@@ -132,12 +117,17 @@
                 <span>04</span> En Sede
               </button>
               <button type="button" class="story-pill" data-step="5" role="tab" aria-selected="false" onclick="selectCircleStep(5)">
-                <span>05</span> Círculo Cerrado
+                <span>05</span> Remito
+              </button>
+              <button type="button" class="story-pill" data-step="6" role="tab" aria-selected="false" onclick="selectCircleStep(6)">
+                <span>06</span> En Sucursal
               </button>
             </div>
-            <div class="story-actions">
-              <button type="button" id="story-autoplay-toggle" class="btn btn--sm btn--ghost" onclick="toggleCircleAutoplay()" aria-label="Pausar ciclo automático">
-                <span id="story-autoplay-icon">⏸</span> <span id="story-autoplay-text">Pausar ciclo automático</span>
+            <div style="margin-top: 12px;">
+              <button type="button" id="story-autoplay-toggle" onclick="toggleCircleAutoplay()" class="btn btn--ghost btn--sm"
+                      aria-label="Pausar ciclo automático" style="font-size: 0.8rem; min-height: 36px; padding: 6px 12px; gap: 6px;">
+                <span id="story-autoplay-icon" aria-hidden="true">⏸</span>
+                <span id="story-autoplay-text">Pausar ciclo automático</span>
               </button>
             </div>
           </div>
@@ -150,9 +140,9 @@
             <svg class="dial-svg" viewBox="0 0 540 540" id="dial-svg" aria-hidden="true">
               <defs>
                 <linearGradient id="circleTrackGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#0b4a8f" />
-                  <stop offset="50%" stop-color="#0284c7" />
-                  <stop offset="100%" stop-color="#16a34a" />
+                  <stop offset="0%" stop-color="#157a4f" />
+                  <stop offset="50%" stop-color="#16a34a" />
+                  <stop offset="100%" stop-color="#22c55e" />
                 </linearGradient>
               </defs>
 
@@ -167,15 +157,13 @@
               <!-- Track de Progreso Activo -->
               <circle id="dial-progress-circle" cx="270" cy="270" r="190" fill="none"
                       stroke="url(#circleTrackGrad)" stroke-width="6" stroke-linecap="round"
-                      stroke-dasharray="1194" stroke-dashoffset="1194"
-                      transform="rotate(-90 270 270)" style="transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);" />
+                      stroke-dasharray="1193.8" stroke-dashoffset="1193.8"
+                      transform="rotate(-90 270 270)" />
             </svg>
 
             <!-- Hub Central del Dial -->
             <div class="dial-hub" id="dial-hub">
-              <div class="dial-hub__badge">DONATRACK</div>
               <div class="dial-hub__title" id="dial-hub-stage">Registro</div>
-              <div class="dial-hub__sub">Trazabilidad 360°</div>
               <div class="dial-hub__pulse"></div>
             </div>
 
@@ -187,48 +175,43 @@
             </div>
 
             <!-- 5 Nodos / Hitos Alrededor de la Circunferencia -->
-            <!-- 01: Top 0° (12hs) -->
+            <!-- 01: 0° -->
             <div class="dial-node is-active" data-node="1" style="--angle: 0deg;" onclick="selectCircleStep(1)" role="button" tabindex="0" aria-label="Etapa 1: Donación">
               <div class="dial-node__dot">01</div>
               <div class="dial-node__label dial-node__label--top">
                 <strong>Donación</strong>
-                <span>Carga inicial</span>
               </div>
             </div>
 
-            <!-- 02: Top-Right 72° -->
-            <div class="dial-node" data-node="2" style="--angle: 72deg;" onclick="selectCircleStep(2)" role="button" tabindex="0" aria-label="Etapa 2: Acopio">
+            <!-- 02: 72° -->
+            <div class="dial-node" data-node="2" style="--angle: 72deg;" onclick="selectCircleStep(2)" role="button" tabindex="0" aria-label="Etapa 2: Recepción">
               <div class="dial-node__dot">02</div>
-              <div class="dial-node__label dial-node__label--right-top">
-                <strong>Acopio</strong>
-                <span>Pesaje y control</span>
+              <div class="dial-node__label dial-node__label--right">
+                <strong>Recepción</strong>
               </div>
             </div>
 
-            <!-- 03: Bottom-Right 144° -->
+            <!-- 03: 144° -->
             <div class="dial-node" data-node="3" style="--angle: 144deg;" onclick="selectCircleStep(3)" role="button" tabindex="0" aria-label="Etapa 3: Transporte">
               <div class="dial-node__dot">03</div>
-              <div class="dial-node__label dial-node__label--right-bottom">
+              <div class="dial-node__label dial-node__label--right">
                 <strong>Transporte</strong>
-                <span>Logística en ruta</span>
               </div>
             </div>
 
-            <!-- 04: Bottom-Left 216° -->
-            <div class="dial-node" data-node="4" style="--angle: 216deg;" onclick="selectCircleStep(4)" role="button" tabindex="0" aria-label="Etapa 4: ONG Receptora">
+            <!-- 04: 216° -->
+            <div class="dial-node" data-node="4" style="--angle: 216deg;" onclick="selectCircleStep(4)" role="button" tabindex="0" aria-label="Etapa 4: Entrega en ONG">
               <div class="dial-node__dot">04</div>
-              <div class="dial-node__label dial-node__label--left-bottom">
-                <strong>ONG Receptora</strong>
-                <span>Arribo a sede</span>
+              <div class="dial-node__label dial-node__label--left">
+                <strong>En ONG</strong>
               </div>
             </div>
 
-            <!-- 05: Top-Left 288° -->
-            <div class="dial-node" data-node="5" style="--angle: 288deg;" onclick="selectCircleStep(5)" role="button" tabindex="0" aria-label="Etapa 5: Círculo Cerrado">
+            <!-- 05: 288° -->
+            <div class="dial-node" data-node="5" style="--angle: 288deg;" onclick="selectCircleStep(5)" role="button" tabindex="0" aria-label="Etapa 5: Comprobante y Remito">
               <div class="dial-node__dot">05</div>
-              <div class="dial-node__label dial-node__label--left-top">
-                <strong>Círculo Cerrado</strong>
-                <span>Remito y fotos S3</span>
+              <div class="dial-node__label dial-node__label--left">
+                <strong>Comprobante</strong>
               </div>
             </div>
 
@@ -237,81 +220,49 @@
       </div>
     </section>
 
-    <!-- ============ QUE PODES DONAR ============ -->
-    <section class="how" id="que-donar" aria-labelledby="how-title">
+    <!-- ============ MINIJUEGO: RUTA SOLIDARIA (ESTILO CHROME DINO) ============ -->
+    <section class="truck-game-sec" id="minijuego" aria-labelledby="truck-game-title" style="padding: 3.5rem 0; background: var(--bg-soft); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2);">
       <div class="container">
-        <div class="section-head">
-          <h2 id="how-title">Bienes tangibles para cada necesidad urgente</h2>
-          <p style="color: var(--muted); max-width: 620px;">Canalizamos insumos auditados por peso, volumen y fecha de vencimiento hacia comedores y escuelas con remito digital.</p>
-        </div>
-        <div class="how__grid">
-          <article class="card card--hover">
-            <div style="font-size: 2rem; margin-bottom: 12px;">🥫</div>
-            <h3>Alimentos no perecederos</h3>
-            <p>
-              Leche en polvo, fideos, arroz, legumbres y conservas. Control bromatológico y pesaje directo en centros de acopio.
+        <div class="section-head section-head--row" style="margin-bottom: 1.25rem; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <span class="eyebrow">Minijuego Interactivo · Estilo Dino Runner</span>
+            <h2 id="truck-game-title" style="margin-bottom: 0.35rem;">Ruta Solidaria: Esquivá pozos y lomas de burro</h2>
+            <p class="section-head__lead" style="margin: 0;">
+              Ayudá al camión de DonaTrack a llegar a la ONG sin dañar la carga. Hacé clic en el juego o tocá <strong>Saltar</strong> para empezar y esquivá baches con <strong>Espacio</strong> o <strong>↑</strong>.
             </p>
-          </article>
-          <article class="card card--hover">
-            <div style="font-size: 2rem; margin-bottom: 12px;">🧥</div>
-            <h3>Indumentaria y abrigo</h3>
-            <p>
-              Frazadas, camperas y calzado infantil clasificados por talle y temporada para comedores y hogares de niñez.
-            </p>
-          </article>
-          <article class="card card--hover">
-            <div style="font-size: 2rem; margin-bottom: 12px;">📚</div>
-            <h3>Mobiliario y útiles escolares</h3>
-            <p>
-              Pupitres, pizarrones, mochilas y kits didácticos acondicionados para escuelas rurales y centros de apoyo comunitario.
-            </p>
-          </article>
-        </div>
-
-        <!-- Calculador de Impacto Tangible -->
-        <div class="calculator-card" style="margin-top: 36px; padding: 28px; background: var(--bg-soft); border: 1px solid var(--line-2); border-radius: var(--radius-lg); box-shadow: var(--shadow);">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px;">
-            <div>
-              <h3 style="margin-bottom: 4px; font-size: 1.35rem; color: var(--fg);">Calculá el impacto de tu donación</h3>
-              <p style="margin: 0; font-size: 0.9rem; color: var(--muted);">Conocé con precisión cuántas familias, raciones o escuelas transformás antes de donar.</p>
-            </div>
-            <!-- Tabs de Categoría -->
-            <div style="display: flex; gap: 8px;" id="calc-tabs">
-              <button type="button" onclick="seleccionarCategoriaCalc('alimentos')" class="btn-calc-tab is-active" data-cat="alimentos" style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line-2); background: #0176d3; color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer;">🥫 Alimentos</button>
-              <button type="button" onclick="seleccionarCategoriaCalc('abrigo')" class="btn-calc-tab" data-cat="abrigo" style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--bg); color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer;">🧥 Abrigo</button>
-              <button type="button" onclick="seleccionarCategoriaCalc('utiles')" class="btn-calc-tab" data-cat="utiles" style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--bg); color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer;">📚 Mobiliario / Útiles</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <span class="pill pill--blue" id="truck-ui-status">LISTO</span>
+            <div style="font-family: 'Courier New', monospace; font-weight: 800; font-size: 0.95rem; padding: 0.45rem 0.85rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--line-2); color: var(--ink);">
+              HI <span id="truck-ui-hiscore">00000</span> · PTS <span id="truck-ui-score" style="color: var(--green);">00000</span>
             </div>
           </div>
+        </div>
 
-          <div class="calculator-grid" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: center;">
-            <div>
-              <label for="calc-range" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 8px;">
-                Cantidad estimada a aportar: <strong id="calc-qty-label" style="font-size: 1.15rem; color: #0176d3;">15 kg</strong>
-              </label>
-              <input type="range" id="calc-range" min="1" max="100" value="15" aria-valuemin="1" aria-valuemax="100" aria-valuenow="15" aria-label="Cantidad estimada a aportar" oninput="actualizarCalculoLive(this.value)" style="width: 100%; accent-color: #0176d3; cursor: pointer;" />
-              <span style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px;">
-                <span>1 unidad/kg</span>
-                <span>50 unidades/kg</span>
-                <span>100 unidades/kg</span>
-              </span>
+        <div class="truck-game-card" style="background: var(--bg); border: 2px solid var(--line-2); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.14);">
+          <div style="position: relative; width: 100%; background: var(--bg);">
+            <canvas id="truck-game-canvas" width="880" height="250" tabindex="0"
+                    aria-label="Minijuego del camión DonaTrack esquivando pozos y lomas de burro. Hacé clic o presioná Espacio cuando esté enfocado para jugar."
+                    style="display: block; width: 100%; height: auto; max-height: 270px; cursor: pointer; touch-action: manipulation;"></canvas>
+          </div>
+
+          <!-- Barra de controles táctiles / rápidos e instrucciones -->
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem 1.25rem; background: var(--bg-soft); border-top: 1px solid var(--line-2);">
+            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted);">
+              <span><strong style="color: var(--ink);">[ESPACIO / ↑ / Clic]</strong> Saltar obstáculo</span>
+              <span><strong style="color: var(--ink);">[↓ / S]</strong> Descenso rápido</span>
+              <span><strong style="color: var(--ink);">📦 Caja aérea:</strong> +50 pts extra</span>
             </div>
-
-            <div class="calculator-results" style="background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-              <div>
-                <span style="font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 2px;">Impacto Comunitario:</span>
-                <strong id="calc-impact-main" style="font-size: 1.05rem; color: var(--green); font-weight: 800;">60 raciones nutritivas</strong>
-              </div>
-              <div>
-                <span style="font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 2px;">Familias asistidas:</span>
-                <strong id="calc-impact-sec" style="font-size: 1.05rem; color: var(--fg); font-weight: 700;">6 familias en Comedor El Faro</strong>
-              </div>
-              <div>
-                <span style="font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 2px;">Puntos cívicos (Trailblazer):</span>
-                <strong id="calc-puntos" style="font-size: 1rem; color: var(--orange); font-weight: 700;">+150 puntos</strong>
-              </div>
-              <div style="display: flex; align-items: flex-end;">
-                <a id="calc-cta-btn" th:href="@{/login(campana='alimentos',cantidad='15')}" class="btn btn--primary btn--sm" style="width: 100%; text-align: center; font-size: 0.8rem;">Donar esta cantidad →</a>
-              </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <button type="button" id="truck-btn-jump" class="btn btn--primary btn--sm" style="min-height: 38px; padding: 0.4rem 1rem; cursor: pointer;">
+                ⬆️ Saltar
+              </button>
+              <button type="button" id="truck-btn-duck" class="btn btn--ghost btn--sm" style="min-height: 38px; padding: 0.4rem 0.9rem; cursor: pointer;">
+                ⬇️ Bajar
+              </button>
+              <button type="button" id="truck-btn-restart" class="btn btn--ghost btn--sm" style="min-height: 38px; padding: 0.4rem 0.9rem; cursor: pointer;">
+                🔄 Reiniciar
+              </button>
             </div>
           </div>
         </div>
@@ -322,26 +273,59 @@
     <section class="metrics" id="impacto" aria-labelledby="metrics-title">
       <div class="container">
         <div class="section-head section-head--center">
-          <span class="eyebrow eyebrow--light">Impacto</span>
+          <span class="eyebrow eyebrow--light">Nuestro Aporte</span>
           <h2 id="metrics-title">Números que cuentan historias</h2>
         </div>
         <div class="metrics__grid">
           <div class="metric">
-            <strong class="metric__num" data-count="14820">0</strong>
+            <strong class="metric__num" data-count="14820">14.820</strong>
             <span>Donaciones completadas</span>
           </div>
           <div class="metric">
-            <strong class="metric__num" data-count="237">0</strong>
+            <strong class="metric__num" data-count="237">237</strong>
             <span>Campañas activas</span>
           </div>
           <div class="metric">
-            <strong class="metric__num" data-count="128">0</strong>
+            <strong class="metric__num" data-count="128">128</strong>
             <span>ONG verificadas</span>
           </div>
           <div class="metric">
-            <strong class="metric__num" data-count="36412">0</strong>
+            <strong class="metric__num" data-count="36412">36.412</strong>
             <span>Personas ayudadas este mes</span>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TOP 3 DONANTES DEL MES ============ -->
+    <section class="ranking-pub" id="ranking" aria-labelledby="ranking-pub-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow">Reconocimiento comunitario</span>
+          <h2 id="ranking-pub-title">Donantes destacados del mes</h2>
+          <p class="section-head__lead">
+            Personas y empresas que lideran el impacto solidario auditado en la red DonaTrack.
+          </p>
+        </div>
+
+        <div class="ranking-pub__grid" th:if="${ranking != null and not #lists.isEmpty(ranking)}">
+          <article class="ranking-pub__card" th:each="item, iter : ${ranking}">
+            <img class="avatar"
+                 th:src="@{https://blobatar.dev/avatar/{seed}(seed=${item['user'] != null ? #strings.toLowerCase(#strings.replace(item['user'], ' ', '-')) : ('donante-' + iter.index)}, size=48, background='circle')}"
+                 th:alt="'Avatar de ' + ${item['user'] != null ? item['user'] : 'Donante Solidario'}"
+                 width="48" height="48"
+                 onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22><circle cx=%2224%22 cy=%2224%22 r=%2224%22 fill=%22%23ea580c%22/><circle cx=%2224%22 cy=%2219%22 r=%227%22 fill=%22%23fff%22/><path d=%22M11 40c2-7 8-10 13-10s11 3 13 10%22 fill=%22%23fff%22/></svg>';"
+                 style="border-radius: 50%; object-fit: cover; flex-shrink: 0;" />
+            <div class="ranking-pub__info" style="flex: 1;">
+              <strong class="ranking-pub__name" th:text="${item['user'] != null ? item['user'] : 'Donante Solidario'}">María González</strong>
+              <span class="ranking-pub__stats" th:text="${(item['donations'] != null ? item['donations'] : 0)} + ' aportes verificados este mes'">5 aportes verificados este mes</span>
+            </div>
+            <span class="ranking-pub__pos" th:text="'#' + ${iter.count}">#1</span>
+          </article>
+        </div>
+
+        <div class="ranking-pub__empty" th:if="${ranking == null or #lists.isEmpty(ranking)}">
+          <p>El podio mensual se actualiza automáticamente al consolidarse las entregas certificadas del período.</p>
         </div>
       </div>
     </section>
@@ -350,72 +334,80 @@
     <section class="map-sec" id="mapa" aria-labelledby="map-title">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">Mapa de impacto</span>
-          <h2 id="map-title">Donde tus donaciones generan impacto</h2>
+          <span class="eyebrow">Red de depósitos</span>
+          <h2 id="map-title">Depósitos habilitados para acercar tu donación</h2>
           <p class="section-head__lead">
-            Puntos de acopio, organizaciones beneficiarias y entregas
-            confirmadas en tu zona.
+            Contamos con 6 puntos de recepción activos en CABA —incluyendo sedes
+            cercanas a UTN Medrano y UTN Campus Lugano— para recibir, clasificar
+            y distribuir tus donaciones con trazabilidad completa.
           </p>
         </div>
 
-        <div class="map-sec__legend" aria-hidden="true">
-          <span><i class="dot dot--blue"></i> Punto de acopio</span>
-          <span><i class="dot dot--green"></i> ONG receptora</span>
-          <span><i class="dot dot--orange"></i> Entrega confirmada</span>
+        <div class="map-sec__toolbar">
+          <div class="map-sec__legend" aria-hidden="true">
+            <span><i class="dot dot--blue"></i> Depósito DonaTrack habilitado</span>
+            <span><i class="dot dot--green"></i> Tu ubicación (opcional)</span>
+          </div>
+          <div class="map-sec__geo-actions">
+            <button type="button" id="btn-nearest-deposit" class="btn btn--outline btn--sm map-sec__geo-btn">
+              📍 Encontrar depósito más cercano
+            </button>
+            <span id="map-geo-status" class="map-sec__geo-status" role="status" aria-live="polite"></span>
+          </div>
         </div>
 
         <div class="map-sec__container">
           <div class="map-sec__map-wrap">
-            <section id="map" class="map-sec__map" aria-label="Mapa interactivo de donaciones"></section>
+            <section id="map" class="map-sec__map" aria-label="Mapa interactivo de depósitos disponibles DonaTrack"></section>
           </div>
-          <aside class="map-sec__sidebar" aria-label="Lista de ubicaciones">
+          <aside class="map-sec__sidebar" aria-label="Lista de depósitos habilitados">
             <div class="map-sec__sidebar-head">
-              <h3>Ubicaciones Activas (6)</h3>
-              <p>Hacé clic en cualquier punto para enfocar el mapa</p>
+              <h3 id="map-sidebar-count">Depósitos Disponibles (6)</h3>
+              <p>Hacé clic en una sede para ver dirección, horarios y cómo donar</p>
             </div>
-            <ul class="map-sec__list">
+            <ul class="map-sec__list" id="map-sidebar-list">
               <li>
                 <button type="button" class="map-sec__item is-active" data-coord-index="0">
                   <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Punto de acopio — Centro</strong>
-                    <span>DonaTrack Hub Centro · Alimentos y Ropa</span>
+                    <strong>Depósito Central — UTN FRBA Medrano</strong>
+                    <span>Av. Medrano 951, Almagro · Lun a Vie 9 a 18 hs</span>
                   </div>
                 </button>
               </li>
               <li>
                 <button type="button" class="map-sec__item" data-coord-index="1">
-                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Comedor El Faro</strong>
-                    <span>Asoc. Civil El Faro · 220 familias/sem</span>
+                    <strong>Depósito Sur — UTN FRBA Campus Lugano</strong>
+                    <span>Mozart 2300, Villa Lugano · Lun a Vie 9 a 17:30 hs</span>
                   </div>
                 </button>
               </li>
               <li>
                 <button type="button" class="map-sec__item" data-coord-index="2">
-                  <span class="dot dot--orange" aria-hidden="true"></span>
+                  <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Entrega #DT-2418</strong>
-                    <span>Hogar Caminos · Camperas y frazadas</span>
+                    <strong>Depósito Caballito — Parque Rivadavia</strong>
+                    <span>Av. Rivadavia 5108, Caballito · Lun a Vie 10 a 19 hs</span>
                   </div>
                 </button>
               </li>
               <li>
                 <button type="button" class="map-sec__item" data-coord-index="3">
-                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Fundación Raíces</strong>
-                    <span>Útiles escolares · 4 escuelas rurales</span>
+                    <strong>Depósito Chacarita — Estación Lacroze</strong>
+                    <span>Av. Corrientes 6271, Chacarita · Lun a Vie 9:30 a 18 hs</span>
                   </div>
                 </button>
               </li>
               <li>
                 <button type="button" class="map-sec__item" data-coord-index="4">
-                  <span class="dot dot--orange" aria-hidden="true"></span>
+                  <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Entrega #DT-2390</strong>
-                    <span>Comedor La Esperanza · Mobiliario</span>
+                    <strong>Depósito Palermo — Av. Santa Fe</strong>
+                    <span>Av. Santa Fe 3253, Palermo · Lun a Sáb 10 a 19 hs</span>
                   </div>
                 </button>
               </li>
@@ -423,8 +415,8 @@
                 <button type="button" class="map-sec__item" data-coord-index="5">
                   <span class="dot dot--blue" aria-hidden="true"></span>
                   <div class="map-sec__item-body">
-                    <strong>Punto de acopio — Oeste</strong>
-                    <span>DonaTrack Hub Oeste · Clasificación</span>
+                    <strong>Depósito Belgrano — Av. Cabildo</strong>
+                    <span>Av. Cabildo 2040, Belgrano · Lun a Vie 9:30 a 18:30 hs</span>
                   </div>
                 </button>
               </li>
@@ -433,32 +425,41 @@
         </div>
       </div>
 
-      <!-- Modal for marker -->
-      <dialog class="modal" id="map-modal" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <!-- Modal for deposit detail -->
+      <dialog class="modal" id="map-modal" aria-labelledby="modal-title" hidden>
         <div class="modal__backdrop" data-close></div>
         <div class="modal__panel">
-          <button class="modal__close" aria-label="Cerrar" data-close>
+          <button type="button" class="modal__close" aria-label="Cerrar" data-close>
             &times;
           </button>
           <div class="modal__media" id="modal-media"></div>
           <div class="modal__body">
-            <span class="pill pill--green" id="modal-status">Entregado</span>
-            <h3 id="modal-title">Donación</h3>
+            <span class="pill pill--blue" id="modal-status">Disponible</span>
+            <h3 id="modal-title">Depósito DonaTrack</h3>
             <p id="modal-desc"></p>
             <dl class="modal__meta">
               <div>
-                <dt>Beneficiario</dt>
+                <dt id="modal-org-label">Dirección</dt>
                 <dd id="modal-org">—</dd>
               </div>
               <div>
-                <dt>Tipo</dt>
+                <dt id="modal-type-label">Recibe</dt>
                 <dd id="modal-type">—</dd>
               </div>
               <div>
-                <dt>Fecha</dt>
+                <dt id="modal-date-label">Horarios</dt>
                 <dd id="modal-date">—</dd>
               </div>
+              <div>
+                <dt id="modal-ref-label">Referencia</dt>
+                <dd id="modal-ref">—</dd>
+              </div>
             </dl>
+            <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <a id="modal-donate-cta" href="/app/donante/donaciones" class="btn btn--primary btn--sm">
+                Donar en este depósito →
+              </a>
+            </div>
           </div>
         </div>
       </dialog>
@@ -560,6 +561,43 @@
       </div>
     </section>
 
+    <!-- ============ NOVEDADES ============ -->
+    <section class="novedades-sec" id="novedades" aria-labelledby="novedades-title">
+      <div class="container">
+        <div class="section-head section-head--row">
+          <div>
+            <span class="eyebrow eyebrow--green">Actualidad comunitaria</span>
+            <h2 id="novedades-title">Novedades</h2>
+          </div>
+          <a th:href="@{/novedades}" class="link-arrow">Ver todas las novedades →</a>
+        </div>
+
+        <div class="novedades-grid" th:if="${novedadesDestacadas != null and not #lists.isEmpty(novedadesDestacadas)}">
+          <article class="novedad-card" th:each="nov : ${novedadesDestacadas}">
+            <a class="novedad-card__media" th:href="@{/novedades/{id}(id=${nov['id']})}">
+              <img class="novedad-card__img" th:src="@{${nov['imagen']}}" th:alt="${nov['titulo']}" loading="lazy" />
+            </a>
+            <div class="novedad-card__body">
+              <h3 class="novedad-card__title">
+                <a th:href="@{/novedades/{id}(id=${nov['id']})}" th:text="${nov['titulo']}">Título novedad</a>
+              </h3>
+              <div class="novedad-card__date-row">
+                <svg class="novedad-card__date-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <time class="novedad-card__date" th:text="${nov['fecha']}">noviembre 15, 2026</time>
+              </div>
+              <p class="novedad-card__excerpt" th:text="${nov['resumen']}">Resumen de novedad...</p>
+              <div class="novedad-card__actions">
+                <a th:href="@{/novedades/{id}(id=${nov['id']})}" class="novedad-card__btn">Leer más</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ TESTIMONIALS ============ -->
     <section class="testi" id="historias" aria-labelledby="testi-title">
       <div class="container">
@@ -627,7 +665,7 @@
             </summary>
             <p>
               Te registrás, elegís una campaña o creás una donación libre,
-              coordinás retiro o entrega en un punto de acopio, y seguís cada
+              coordinás retiro o entrega en un punto de recepción, y seguís cada
               etapa hasta la confirmación final del beneficiario.
             </p>
           </details>
@@ -700,7 +738,7 @@
               impacto medible.
             </p>
             <div class="access__ctas">
-              <a th:href="@{/login(rol='DONANTE')}" class="btn btn--primary">Crear cuenta donante</a>
+              <a th:href="@{/registro(rol='DONANTE')}" class="btn btn--primary">Comenzar a donar</a>
               <a th:href="@{/login}" class="btn btn--ghost">Iniciar sesión</a>
             </div>
           </article>
@@ -717,8 +755,8 @@
               gestionar entregas con transparencia.
             </p>
             <div class="access__ctas">
-              <button type="button" onclick="abrirModalSolicitudOng(event)" class="btn btn--secondary" style="cursor: pointer;">Solicitar verificación ONG</button>
-              <a th:href="@{/login}" class="btn btn--ghost">Iniciar sesión</a>
+              <a th:href="@{/registro(rol='BENEFICIARIA')}" class="btn btn--primary">Registrar organización</a>
+              <button type="button" onclick="abrirModalSolicitudOng(event)" class="btn btn--ghost" style="cursor: pointer;">Solicitud rápida ONG</button>
             </div>
           </article>
         </div>
@@ -736,10 +774,10 @@
     </section>
 
     <!-- Modal Solicitud Verificación ONG -->
-    <dialog class="modal" id="modal-solicitud-ong" aria-modal="true" aria-labelledby="modal-ong-title" hidden>
+    <dialog class="modal" id="modal-solicitud-ong" aria-labelledby="modal-ong-title" hidden>
       <div class="modal__backdrop" onclick="cerrarModalSolicitudOng()"></div>
       <div class="modal__panel" style="max-width: 580px; width: 92%; max-height: 90vh; overflow-y: auto; background: var(--bg); color: var(--ink); border: 1px solid var(--line-2);">
-        <button class="modal__close" aria-label="Cerrar" onclick="cerrarModalSolicitudOng()" style="color: var(--ink);">&times;</button>
+        <button type="button" class="modal__close" aria-label="Cerrar" onclick="cerrarModalSolicitudOng()" style="color: var(--ink);">&times;</button>
         <div class="modal__body" style="padding: 2rem;">
           <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
             <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--blue-50); color: var(--blue); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -749,12 +787,12 @@
             </div>
             <div>
               <h3 id="modal-ong-title" style="margin: 0; font-size: 1.3rem; font-weight: 700; color: var(--ink);">Solicitud de Verificación ONG</h3>
-              <p style="margin: 0; font-size: 0.85rem; color: var(--muted);">Registrá tu entidad para recibir donaciones trazadas en DonaTrack</p>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--muted);">Enviá los datos de tu entidad para revisión. ¿Preferís elegir ya tu contraseña? <a th:href="@{/registro(rol='BENEFICIARIA')}" style="color: var(--blue); font-weight: 700; text-decoration: underline;">Usá el registro completo</a>.</p>
             </div>
           </div>
 
           <form id="form-solicitud-ong" onsubmit="enviarSolicitudOng(event)">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-bottom: 0.85rem;">
               <div>
                 <label for="ong-nombre" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink); margin-bottom: 0.25rem;">Nombre de la Organización *</label>
                 <input type="text" id="ong-nombre" required placeholder="Ej: Comedor Esperanza" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg-soft); color: var(--ink); box-sizing: border-box;">
@@ -765,7 +803,7 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-bottom: 0.85rem;">
               <div>
                 <label for="ong-responsable" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink); margin-bottom: 0.25rem;">Nombre del Responsable *</label>
                 <input type="text" id="ong-responsable" required placeholder="Ej: Marta Gómez" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg-soft); color: var(--ink); box-sizing: border-box;">
@@ -781,14 +819,14 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-bottom: 0.85rem;">
               <div>
                 <label for="ong-email" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink); margin-bottom: 0.25rem;">Correo Electrónico *</label>
                 <input type="email" id="ong-email" required placeholder="contacto@organizacion.org" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg-soft); color: var(--ink); box-sizing: border-box;">
               </div>
               <div>
                 <label for="ong-telefono" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink); margin-bottom: 0.25rem;">Teléfono de Contacto *</label>
-                <input type="tel" id="ong-telefono" required placeholder="+54 11 5555-4321" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg-soft); color: var(--ink); box-sizing: border-box;">
+                <input type="tel" id="ong-telefono" required placeholder="+54 9 11 5555-4321" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: 0.88rem; background: var(--bg-soft); color: var(--ink); box-sizing: border-box;">
               </div>
             </div>
 
@@ -805,8 +843,8 @@
             <div id="modal-ong-alert" style="display: none; padding: 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem;"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
-              <button type="button" onclick="cerrarModalSolicitudOng()" class="btn btn--ghost" style="padding: 0.55rem 1.1rem;">Cancelar</button>
-              <button type="submit" id="btn-submit-ong" class="btn btn--primary" style="padding: 0.55rem 1.4rem; background: #0176d3; color: white;">Enviar Solicitud</button>
+              <button type="button" onclick="cerrarModalSolicitudOng()" class="btn btn--ghost" style="min-height: 48px; padding: 0.6rem 1.2rem;">Cancelar</button>
+              <button type="submit" id="btn-submit-ong" class="btn btn--primary" style="min-height: 48px; padding: 0.6rem 1.4rem; background: var(--btn-blue-bg, #0b4a8f); color: white;">Enviar Solicitud</button>
             </div>
           </form>
         </div>
@@ -816,6 +854,7 @@
 
   <th:block th:fragment="scripts">
     <script th:src="@{/js/scroll-story.js}" defer></script>
+    <script th:src="@{/js/truck-game.js}" defer></script>
     <script th:src="@{/js/map.js}" defer></script>
     <script>
       let lastRemitoData = {
@@ -829,7 +868,7 @@
         fecha: "28 Oct 2026",
         comprobante: {
           fotos: [
-            "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-3300.webp",
+            "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-placeholder.webp",
             "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/caja-alimentos-1.jpeg"
           ]
         }
@@ -838,12 +877,24 @@
       async function buscarRemitoHero(e) {
         if (e) e.preventDefault();
         const input = document.getElementById("hero-tracker-input");
+        const errBox = document.getElementById("hero-tracker-error");
         const codigo = input ? input.value.trim() : "";
-        if (!codigo) return;
+        if (errBox) {
+          errBox.hidden = true;
+          errBox.textContent = "";
+        }
+        if (!codigo) {
+          if (errBox) {
+            errBox.textContent = "Ingresá un código de remito o patente (ej: #DT-3300).";
+            errBox.hidden = false;
+          }
+          return;
+        }
 
         try {
           const res = await fetch("/api/public/rastreo?codigo=" + encodeURIComponent(codigo));
-          const data = await res.json();
+          let data = {};
+          try { data = await res.json(); } catch (_) {}
           if (res.ok) {
             lastRemitoData = data;
             document.getElementById("hero-tracker-title").textContent = "Donación " + data.codigo;
@@ -852,11 +903,16 @@
             document.getElementById("hero-tracker-peso").textContent = data.peso + " (" + data.volumen + ")";
             document.getElementById("hero-tracker-camion").textContent = data.patente + " · " + data.chofer;
             document.getElementById("hero-tracker-proof-btn").textContent = "Ver comprobante auditado (" + data.codigo + ")";
-          } else {
-            alert(data.error || "No se encontró el remito.");
+          } else if (errBox) {
+            errBox.textContent = data.error || "No se encontró un remito con ese código.";
+            errBox.hidden = false;
           }
         } catch (err) {
           console.error("Error al rastrear remito:", err);
+          if (errBox) {
+            errBox.textContent = "No pudimos consultar el remito en este momento. Reintentá en unos segundos.";
+            errBox.hidden = false;
+          }
         }
       }
 
@@ -865,12 +921,16 @@
         if (!modal) return;
         const mTitle = document.getElementById("modal-title");
         const mDesc = document.getElementById("modal-desc");
+        const mOrgLabel = document.getElementById("modal-org-label");
+        const mTypeLabel = document.getElementById("modal-type-label");
         const mOrg = document.getElementById("modal-org");
         const mType = document.getElementById("modal-type");
         const mDate = document.getElementById("modal-date");
         const mStatus = document.getElementById("modal-status");
         const mMedia = document.getElementById("modal-media");
 
+        if (mOrgLabel) mOrgLabel.textContent = "Transporte / Chofer";
+        if (mTypeLabel) mTypeLabel.textContent = "Carga y Volumen";
         mTitle.textContent = "Remito " + lastRemitoData.codigo;
         mDesc.textContent = "Entrega auditada en " + lastRemitoData.direccion;
         mOrg.textContent = lastRemitoData.chofer + " (Móvil " + lastRemitoData.patente + ")";
@@ -890,44 +950,6 @@
 
         modal.removeAttribute("hidden");
         modal.showModal();
-        document.body.style.overflow = "hidden";
-      }
-
-      let currentCalcCat = "alimentos";
-      function seleccionarCategoriaCalc(cat) {
-        currentCalcCat = cat;
-        document.querySelectorAll("#calc-tabs button").forEach(b => {
-          if (b.getAttribute("data-cat") === cat) {
-            b.style.background = "#0176d3";
-            b.style.color = "#ffffff";
-          } else {
-            b.style.background = "var(--bg)";
-            b.style.color = "var(--muted)";
-          }
-        });
-        const range = document.getElementById("calc-range");
-        actualizarCalculoLive(range ? range.value : 15);
-      }
-
-      async function actualizarCalculoLive(val) {
-        const qtyLabel = document.getElementById("calc-qty-label");
-        const unitSuffix = currentCalcCat === "alimentos" ? " kg" : currentCalcCat === "abrigo" ? " prendas" : " unidades";
-        if (qtyLabel) qtyLabel.textContent = val + unitSuffix;
-
-        try {
-          const res = await fetch("/api/public/calculador-impacto?categoria=" + currentCalcCat + "&cantidad=" + val);
-          const data = await res.json();
-          document.getElementById("calc-impact-main").textContent = data.impactoPrincipal;
-          document.getElementById("calc-impact-sec").textContent = data.impactoSecundario;
-          document.getElementById("calc-puntos").textContent = data.puntos;
-          const ctaBtn = document.getElementById("calc-cta-btn");
-          if (ctaBtn) {
-            ctaBtn.href = "/login?campana=" + currentCalcCat + "&cantidad=" + val;
-            ctaBtn.textContent = "Donar " + val + unitSuffix + " →";
-          }
-        } catch (err) {
-          console.error("Error calculando impacto:", err);
-        }
       }
 
       function abrirModalSolicitudOng(e) {
@@ -936,9 +958,7 @@
         if (m) {
           m.removeAttribute("hidden");
           m.showModal();
-          document.body.style.overflow = "hidden";
           m.addEventListener("close", () => {
-            document.body.style.overflow = "";
             m.setAttribute("hidden", "true");
           }, { once: true });
         }
@@ -949,8 +969,22 @@
         if (m) {
           m.close();
           m.setAttribute("hidden", "true");
-          document.body.style.overflow = "";
         }
+      }
+
+      function buildCsrfHeadersOng() {
+        const headers = { "Content-Type": "application/json" };
+        const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        if (xsrfMatch) {
+          headers["X-XSRF-TOKEN"] = decodeURIComponent(xsrfMatch[1]);
+        } else {
+          const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+          const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+          if (csrfTokenMeta && csrfHeaderMeta && csrfTokenMeta.content && csrfHeaderMeta.content) {
+            headers[csrfHeaderMeta.content] = csrfTokenMeta.content;
+          }
+        }
+        return headers;
       }
 
       async function enviarSolicitudOng(e) {
@@ -974,34 +1008,49 @@
         };
 
         try {
-          const res = await fetch("/api/public/solicitudes-ong", {
+          let res = await fetch("/api/public/solicitudes-ong", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            headers: buildCsrfHeadersOng(),
             body: JSON.stringify(payload)
           });
-          const data = await res.json();
+          if (res.status === 403) {
+            await fetch("/healthcheck", { credentials: "same-origin" });
+            res = await fetch("/api/public/solicitudes-ong", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: buildCsrfHeadersOng(),
+              body: JSON.stringify(payload)
+            });
+          }
+          let data = {};
+          const contentType = res.headers.get("content-type") || "";
+          if (contentType.includes("application/json")) {
+            data = await res.json();
+          }
           alertBox.style.display = "block";
           if (res.ok) {
-            alertBox.style.background = "#e6f4ea";
-            alertBox.style.color = "#137333";
-            alertBox.style.border = "1px solid #ceead6";
-            alertBox.textContent = "✅ " + (data.mensaje || "¡Solicitud enviada con éxito! El equipo de DonaTrack la revisará.");
+            alertBox.style.background = "rgba(22, 163, 74, 0.14)";
+            alertBox.style.color = "var(--green, #15803d)";
+            alertBox.style.border = "1px solid rgba(22, 163, 74, 0.35)";
+            alertBox.textContent = (data.mensaje || "Solicitud enviada con éxito. Un administrador auditará los datos y te enviará las credenciales de acceso por correo.");
             document.getElementById("form-solicitud-ong").reset();
             setTimeout(() => {
               cerrarModalSolicitudOng();
               alertBox.style.display = "none";
-            }, 2500);
+            }, 3500);
           } else {
-            alertBox.style.background = "#fce8e6";
-            alertBox.style.color = "#c5221f";
-            alertBox.style.border = "1px solid #fad2cf";
-            alertBox.textContent = "❌ " + (data.error || "No se pudo registrar la solicitud.");
+            alertBox.style.background = "rgba(220, 38, 38, 0.12)";
+            alertBox.style.color = "#b91c1c";
+            alertBox.style.border = "1px solid rgba(220, 38, 38, 0.35)";
+            alertBox.textContent = data.error || "No se pudo registrar la solicitud. Verificá los datos e intentá nuevamente.";
           }
         } catch (err) {
           alertBox.style.display = "block";
-          alertBox.style.background = "#fce8e6";
-          alertBox.style.color = "#c5221f";
-          alertBox.textContent = "❌ Error de conexión al enviar la solicitud.";
+          alertBox.style.background = "rgba(220, 38, 38, 0.12)";
+          alertBox.style.color = "#b91c1c";
+          alertBox.style.border = "1px solid rgba(220, 38, 38, 0.35)";
+          alertBox.textContent = "Error de conexión al enviar la solicitud. Reintentá en unos instantes.";
         } finally {
           btn.disabled = false;
           btn.textContent = "Enviar Solicitud";

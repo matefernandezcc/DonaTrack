@@ -10,20 +10,9 @@
 
   <div id="main-content-slot">
 
-    <!-- Mensajes Flash de Notificación -->
-    <div th:if="${flashOk != null}" class="slds-notify slds-notify_alert slds-theme_success slds-m-bottom_medium" role="alert" style="border-radius: 6px;">
-      <span class="slds-assistive-text">Éxito</span>
-      <h2 th:text="${flashOk}">Operación completada con éxito.</h2>
-    </div>
-
-    <div th:if="${flashError != null}" class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_medium" role="alert" style="border-radius: 6px;">
-      <span class="slds-assistive-text">Error</span>
-      <h2 th:text="${flashError}">Ocurrió un error al procesar la donación.</h2>
-    </div>
-
-    <!-- ==================== ARQUITECTURA DE LOS 2 ALGORITMOS + EJECUCIÓN MANUAL / BATCH ==================== -->
-    <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-      <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-around_medium">
+    <!-- ==================== CABECERA COMPACTA CON ACCIONES ==================== -->
+    <article class="slds-card slds-m-bottom_medium" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+      <div class="slds-card__header slds-grid slds-grid_align-spread slds-grid_vertical-align-center" style="padding: 14px 18px; flex-wrap: wrap; gap: 12px;">
         <header class="slds-media slds-media_center slds-has-flexi-truncate">
           <div class="slds-media__figure">
             <span class="slds-icon_container slds-icon-standard-Einstein-Replies" style="background: #014486; border-radius: 6px; padding: 6px;">
@@ -34,113 +23,89 @@
           </div>
           <div class="slds-media__body">
             <h2 class="slds-card__header-title">
-              <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">Motor Dual de Matchmaking &amp; Asignación a ONGs</span>
+              <span class="dt-tooltip-inline">
+                <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">Matchmaking &amp; Asignación a ONGs</span>
+                <button type="button" class="dt-help-icon-btn"
+                        interestfor="tip-motor-asignacion" popovertarget="tip-motor-asignacion" popovertargetaction="show"
+                        aria-label="Cómo funciona el motor de asignación">
+                  <svg aria-hidden="true"><use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#info}"></use></svg>
+                </button>
+                <div id="tip-motor-asignacion" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+                  <div class="slds-popover__body">Cómo funciona el motor: Combinado equilibra rubro y urgencia · Semántico prioriza coincidencia exacta con necesidades · Sub-Atendidos prioriza comedores con menos envíos recientes.</div>
+                </div>
+              </span>
             </h2>
             <p class="slds-text-body_small slds-text-color_weak">
-              Seleccioná una donación pendiente de la bandeja inferior o ejecutá el emparejamiento eligiendo qué estrategia algorítmica aplicar.
+              Seleccioná una donación en depósito para evaluar candidatos y asignar su entrega.
             </p>
           </div>
         </header>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <a th:href="@{/app/admin/donaciones/recepcion}" class="slds-button slds-button_brand" style="font-weight: 700;">
+          <a th:href="@{/app/admin/donaciones/recepcion}" class="slds-button slds-button_brand" style="font-weight: 700; min-height: 36px; padding: 0 14px; font-size: 0.82rem; border-radius: 6px; display: inline-flex; align-items: center;">
             <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
               <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#add}"></use>
             </svg>
-            + Nueva Recepción en Depósito
+            Nueva Recepción en Depósito
           </a>
-          <form th:action="@{/app/admin/donaciones/auditoria-vencidos}" method="post" style="display: inline;">
-            <button type="submit" class="slds-button slds-button_neutral" style="font-weight: 700;"
-                    onclick="return confirm('¿Desea ejecutar la auditoría de vencimientos sobre todas las donaciones en depósito?');"
-                    title="Ejecutar barrido sanitario de lotes vencidos">
-              <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
-                <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#clear}"></use>
-              </svg>
-              Ejecutar Auditoría de Vencimientos
+          <form id="form-auditoria-vencidos" th:action="@{/app/admin/donaciones/auditoria-vencidos}" method="post" style="display: inline;">
+            <button type="button" class="slds-button slds-button_neutral" style="font-weight: 600; min-height: 36px; padding: 0 14px; font-size: 0.82rem; border-radius: 6px; display: inline-flex; align-items: center;"
+                    onclick="abrirModalConfirmacionBatch('auditoria')"
+                    interestfor="tip-auditoria-vencidos" aria-describedby="tip-auditoria-vencidos">
+              Auditoría de Vencimientos
             </button>
+            <div id="tip-auditoria-vencidos" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+              <div class="slds-popover__body">Ejecuta un barrido sanitario en depósito para detectar y retirar lotes cuya fecha de vencimiento ya expiró.</div>
+            </div>
           </form>
-          <form th:action="@{/app/admin/matchmaking/batch}" method="post" style="display: inline;">
-            <button type="submit" class="slds-button slds-button_outline-brand" style="font-weight: 700;">
-              Ejecutar Asignación Automática Batch
+          <form id="form-matchmaking-batch" th:action="@{/app/admin/matchmaking/batch}" method="post" style="display: inline;">
+            <button type="button" class="slds-button slds-button_outline-brand" style="font-weight: 600; min-height: 36px; padding: 0 14px; font-size: 0.82rem; border-radius: 6px; display: inline-flex; align-items: center;"
+                    onclick="abrirModalConfirmacionBatch('batch')"
+                    interestfor="tip-matchmaking-batch" aria-describedby="tip-matchmaking-batch">
+              Asignación Automática
             </button>
+            <div id="tip-matchmaking-batch" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+              <div class="slds-popover__body">Asigna en lote todas las donaciones pendientes a las ONGs más compatibles usando el motor híbrido y prepara las rutas.</div>
+            </div>
           </form>
         </div>
-      </div>
-
-      <div class="slds-card__body slds-card__body_inner slds-p-around_medium">
-        <!-- Explicación clara de los 2 algoritmos del dominio -->
-        <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_medium">
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_x-small">
-            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; height: 100%;">
-              <strong style="display: block; font-size: 0.85rem; color: #014486;">Algoritmo 1 · Compatibilidad Semántica</strong>
-              <span style="font-size: 0.78rem; color: #475569; line-height: 1.4; display: block; margin-top: 4px;">
-                Cruza la subcategoría de los bienes donados (<code>No Perecederos</code>, <code>Abrigo</code>, <code>Higiene</code>) contra las necesidades materiales declaradas por cada ONG.
-              </span>
-            </div>
-          </div>
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_x-small">
-            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; height: 100%;">
-              <strong style="display: block; font-size: 0.85rem; color: #92400e;">Algoritmo 2 · Prioridad Sub-Atendidos</strong>
-              <span style="font-size: 0.78rem; color: #475569; line-height: 1.4; display: block; margin-top: 4px;">
-                Prioriza por equidad distributiva a las organizaciones con necesidades activas en espera según su orden de alta y urgencia comunitaria.
-              </span>
-            </div>
-          </div>
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_x-small">
-            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 12px 14px; height: 100%;">
-              <strong style="display: block; font-size: 0.85rem; color: #166534;">Modo Híbrido (Por Defecto en Backend)</strong>
-              <span style="font-size: 0.78rem; color: #15803d; line-height: 1.4; display: block; margin-top: 4px;">
-                Ejecuta ambos motores en paralelo y devuelve la <strong>intersección</strong> (coincidencia exacta + equidad); si es vacía, retorna la unión priorizada.
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Formulario de evaluación con selector de algoritmo -->
-        <form th:action="@{/app/admin/matchmaking}" method="get" class="slds-grid slds-gutters_small slds-wrap slds-grid_vertical-align-end">
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-m-bottom_x-small">
-            <div class="slds-form-element">
-              <label class="slds-form-element__label" for="donacionId" style="font-weight: 700; color: #1e293b;">UUID de Donación a emparejar (o elegí de la bandeja abajo)</label>
-              <div class="slds-form-element__control">
-                <input class="slds-input" type="text" id="donacionId" name="donacionId"
-                       th:value="${donacionId}" placeholder="Seleccioná 'Evaluar Matchmaking' en una fila pendiente o pegá un UUID" required />
-              </div>
-            </div>
-          </div>
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 slds-m-bottom_x-small">
-            <div class="slds-form-element">
-              <label class="slds-form-element__label" for="algoritmoSelect" style="font-weight: 700; color: #1e293b;">Estrategia Algorítmica de Matchmaking</label>
-              <div class="slds-form-element__control">
-                <select class="slds-select" id="algoritmoSelect" name="algoritmo">
-                  <option value="HIBRIDO" th:selected="${algoritmoActivo == null || algoritmoActivo == 'HIBRIDO'}">Híbrido (Algoritmo 1 Semántico ∩ Algoritmo 2 Sub-Atendidos)</option>
-                  <option value="SEMANTICO" th:selected="${algoritmoActivo == 'SEMANTICO'}">Algoritmo 1 · Solo Compatibilidad Semántica (Subcategoría exacta)</option>
-                  <option value="SUBATENDIDOS" th:selected="${algoritmoActivo == 'SUBATENDIDOS'}">Algoritmo 2 · Solo Prioridad a Entidades Sub-Atendidas (Equidad)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-m-bottom_x-small">
-            <button class="slds-button slds-button_brand" type="submit" style="width: 100%; font-weight: 700;">Evaluar</button>
-          </div>
-        </form>
       </div>
     </article>
 
-    <!-- ==================== RESULTADOS DEL MATCHMAKING + BOTÓN DE ASIGNACIÓN DIRECTA ==================== -->
-    <article class="slds-card slds-m-bottom_large" th:if="${sugerencias != null}" style="border-radius: 8px; border: 2px solid #0176d3; box-shadow: 0 4px 12px rgba(1, 118, 211, 0.1);">
-      <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-vertical_small" style="background: #f0f9ff;">
+    <!-- ==================== RESULTADOS DEL MATCHMAKING + SELECTOR COMPACTO DE ALGORITMO ==================== -->
+    <article class="slds-card slds-m-bottom_medium" th:if="${sugerencias != null}" style="border-radius: 8px; border: 2px solid #0176d3; box-shadow: 0 4px 12px rgba(1, 118, 211, 0.1);">
+      <div class="slds-card__header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-border_bottom slds-p-vertical_small" style="background: #f0f9ff; padding: 12px 18px; flex-wrap: wrap; gap: 12px;">
         <header class="slds-media slds-media_center slds-has-flexi-truncate">
           <div class="slds-media__body">
             <h2 class="slds-card__header-title">
               <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;"
-                    th:text="'Candidatos sugeridos para donación ' + (${donacionSeleccionada != null ? donacionSeleccionada.codigoCorto + ' (' + donacionSeleccionada.descripcion + ')' : donacionId})">
-                Resultados de compatibilidad
+                    th:text="'Candidatos para ' + (${donacionSeleccionada != null ? donacionSeleccionada.codigoCorto + ' · ' + donacionSeleccionada.descripcion : donacionCodigoCorto})">
+                Candidatos sugeridos
               </span>
             </h2>
             <p class="slds-text-body_small" style="color: #0369a1;">
-              Algoritmo ejecutado: <strong th:text="${algoritmoActivo}">HIBRIDO</strong> · Hacé clic en <strong>Asignar a esta ONG</strong> para confirmar el destino y habilitar su despacho logístico.
+              Elegí la estrategia de priorización y confirmá la asignación con un clic.
             </p>
           </div>
         </header>
+        <form th:action="@{/app/admin/matchmaking}" method="get" style="display: flex; align-items: center; gap: 8px;">
+          <input type="hidden" name="donacionId" th:value="${donacionId}" />
+          <span class="dt-tooltip-inline">
+            <label for="algoritmoSelect" class="slds-text-body_small" style="font-weight: 700; color: #014486; white-space: nowrap; margin: 0;">Criterio:</label>
+            <button type="button" class="dt-help-icon-btn"
+                    interestfor="tip-criterio-mm" popovertarget="tip-criterio-mm" popovertargetaction="show"
+                    aria-label="Explicación de criterios de matchmaking">
+              <svg aria-hidden="true"><use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#info}"></use></svg>
+            </button>
+            <div id="tip-criterio-mm" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+              <div class="slds-popover__body">Combinado equilibra rubro y urgencia; Semántico prioriza coincidencia exacta de necesidades; Sub-Atendidos prioriza comedores con menos envíos recientes.</div>
+            </div>
+          </span>
+          <select class="slds-select" id="algoritmoSelect" name="algoritmo" onchange="this.form.submit()" style="min-width: 220px;">
+            <option value="HIBRIDO" th:selected="${algoritmoActivo == null || algoritmoActivo == 'HIBRIDO'}">Combinado (Semántico + Urgencia)</option>
+            <option value="SEMANTICO" th:selected="${algoritmoActivo == 'SEMANTICO'}">Compatibilidad Semántica</option>
+            <option value="SUBATENDIDOS" th:selected="${algoritmoActivo == 'SUBATENDIDOS'}">Prioridad Sub-Atendidos</option>
+          </select>
+        </form>
       </div>
       <div class="slds-card__body">
         <div class="slds-scrollable_x">
@@ -150,7 +115,7 @@
                 <th scope="col"><div class="slds-truncate" title="Organización Beneficiaria">Organización Beneficiaria</div></th>
                 <th scope="col"><div class="slds-truncate" title="Necesidades Declaradas">Necesidades que Cubre</div></th>
                 <th scope="col"><div class="slds-truncate" title="Criterio del Algoritmo">Criterio del Algoritmo</div></th>
-                <th scope="col" class="slds-text-align_right"><div class="slds-truncate" title="Acción">Acción de Asignación</div></th>
+                <th scope="col" class="slds-text-align_right"><div class="slds-truncate" title="Acción">Asignación</div></th>
               </tr>
             </thead>
             <tbody>
@@ -179,7 +144,7 @@
               </tr>
               <tr th:if="${#lists.isEmpty(sugerencias)}">
                 <td colspan="4" class="slds-text-color_weak slds-p-around_medium">
-                  No se encontraron organizaciones compatibles con el criterio seleccionado. Probá cambiando el selector a <strong>Modo Híbrido</strong> o <strong>Prioridad Sub-Atendidos</strong>.
+                  No se encontraron organizaciones compatibles con el criterio seleccionado. Probá cambiando a <strong>Combinado</strong> o <strong>Prioridad Sub-Atendidos</strong>.
                 </td>
               </tr>
             </tbody>
@@ -189,21 +154,21 @@
     </article>
 
     <!-- ==================== BANDEJA DE DONACIONES PENDIENTES DE ASIGNAR (EN_DEPOSITO) ==================== -->
-    <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-      <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-around_medium">
+    <article class="slds-card slds-m-bottom_medium" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+      <div class="slds-card__header slds-grid slds-grid_align-spread slds-wrap slds-border_bottom slds-p-around_medium" style="gap: 10px;">
         <header class="slds-media slds-media_center slds-has-flexi-truncate">
           <div class="slds-media__body">
             <h2 class="slds-card__header-title">
               <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">
-                Bandeja de Donaciones Pendientes de Asignar (En Depósito)
+                Pendientes de Asignar (En Depósito)
               </span>
             </h2>
-            <p class="slds-text-body_small slds-text-color_weak">
-              Todas las donaciones ingresadas por los donantes que esperan validación y asignación a una entidad beneficiaria aparecen automáticamente aquí.
-            </p>
           </div>
         </header>
-        <div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <label for="buscador-pendientes-mm" class="slds-assistive-text">Buscar donaciones pendientes</label>
+          <input type="search" id="buscador-pendientes-mm" class="slds-input" placeholder="Buscar código, bien o donante..."
+                 oninput="filtrarPendientesMatchmaking()" style="width: 240px; min-height: 34px;" />
           <span class="slds-badge" style="background: #fef3c7; color: #92400e; font-weight: 800;"
                 th:text="${donacionesPendientes != null ? donacionesPendientes.size() : 0} + ' pendientes'">0 pendientes</span>
         </div>
@@ -218,16 +183,16 @@
                 <th scope="col"><div class="slds-truncate" title="Categoría">Categoría</div></th>
                 <th scope="col"><div class="slds-truncate" title="Donante">Donante</div></th>
                 <th scope="col"><div class="slds-truncate" title="Fecha">Fecha</div></th>
-                <th scope="col" class="slds-text-align_right"><div class="slds-truncate" title="Acciones">Evaluar y Asignar</div></th>
+                <th scope="col" class="slds-text-align_right"><div class="slds-truncate" title="Acciones">Acciones</div></th>
               </tr>
             </thead>
             <tbody>
-              <tr class="slds-hint-parent" th:each="d : ${donacionesPendientes}"
+              <tr class="slds-hint-parent mm-pendiente-row" th:each="d : ${donacionesPendientes}"
+                  th:attr="data-search=${#strings.toLowerCase((d.codigoCorto != null ? d.codigoCorto : '') + ' ' + (d.descripcion != null ? d.descripcion : '') + ' ' + (d.subcategoria != null ? d.subcategoria : '') + ' ' + (d.donanteLegible != null ? d.donanteLegible : ''))}"
                   th:style="${donacionId != null && donacionId == d.id} ? 'background-color: #eff6ff;' : ''">
                 <th scope="row">
                   <span class="slds-badge" style="background: #014486; color: #fff; font-family: monospace; font-weight: 700;"
                         th:text="${d.codigoCorto}">#DT-0001</span>
-                  <div style="font-size: 0.75rem; color: #64748b; font-family: monospace; margin-top: 2px;" th:text="${d.id}">uuid</div>
                 </th>
                 <td>
                   <strong style="color: #0f172a; font-weight: 700;" th:text="${d.descripcion}">Alimentos secos</strong>
@@ -257,7 +222,7 @@
               </tr>
               <tr th:if="${#lists.isEmpty(donacionesPendientes)}">
                 <td colspan="6" class="slds-text-color_weak slds-p-around_medium slds-text-align_center">
-                  No hay donaciones pendientes en depósito en este momento. Todas las donaciones fueron asignadas a organizaciones beneficiarias.
+                  No hay donaciones pendientes en depósito en este momento.
                 </td>
               </tr>
             </tbody>
@@ -266,16 +231,21 @@
       </div>
     </article>
 
-    <!-- ==================== HISTORIAL DE DONACIONES YA ASIGNADAS ==================== -->
-    <article class="slds-card slds-m-bottom_large" th:if="${!#lists.isEmpty(donacionesAsignadas)}" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+    <!-- ==================== HISTORIAL COMPACTO DE DONACIONES YA ASIGNADAS ==================== -->
+    <article class="slds-card" th:if="${!#lists.isEmpty(donacionesAsignadas)}" style="border-radius: 8px; border: 1px solid #cbd5e1;">
       <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-around_medium">
         <header class="slds-media slds-media_center slds-has-flexi-truncate">
           <div class="slds-media__body">
             <h2 class="slds-card__header-title">
-              <span class="slds-text-heading_small" style="font-weight: 700; color: #166534;">Donaciones Ya Asignadas a Organizaciones</span>
+              <span class="slds-text-heading_small" style="font-weight: 700; color: #166534;">Donaciones Ya Asignadas</span>
             </h2>
           </div>
         </header>
+        <div>
+          <a th:href="@{/app/admin/rutas}" class="slds-button slds-button_outline-brand" style="font-weight: 700;">
+            Paso siguiente: Planificar Rutas de Reparto →
+          </a>
+        </div>
       </div>
       <div class="slds-card__body">
         <div class="slds-scrollable_x">
@@ -303,56 +273,12 @@
       </div>
     </article>
 
-    <!-- ==================== DIRECTORIO DE ENTIDADES BENEFICIARIAS REGISTRADAS ==================== -->
-    <article class="slds-card" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-      <div class="slds-card__header slds-grid">
-        <header class="slds-media slds-media_center slds-has-flexi-truncate">
-          <div class="slds-media__body">
-            <h2 class="slds-card__header-title">
-              <span class="slds-text-heading_small" style="font-weight: 700; color: #014486;">Entidades Beneficiarias Registradas en el Sistema</span>
-            </h2>
-          </div>
-        </header>
-      </div>
-      <div class="slds-card__body">
-        <div class="slds-scrollable_x">
-          <table class="slds-table slds-table_cell-buffer slds-table_bordered" aria-label="Entidades beneficiarias">
-            <thead>
-              <tr class="slds-line-height_reset">
-                <th scope="col"><div class="slds-truncate" title="Organización">Organización / Representante</div></th>
-                <th scope="col"><div class="slds-truncate" title="Correo">Correo Representante</div></th>
-                <th scope="col"><div class="slds-truncate" title="Fecha Alta">Fecha Alta</div></th>
-                <th scope="col"><div class="slds-truncate" title="Necesidades">Necesidades Declaradas</div></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="slds-hint-parent" th:each="b : ${beneficiarios}">
-                <th scope="row">
-                  <div style="font-weight: 700; color: #0f172a;" th:text="${b['nombreLegible'] != null ? b['nombreLegible'] : b['correoRepresentante']}">Comedor</div>
-                  <div style="font-size: 0.7rem; color: #64748b; font-family: monospace;" th:text="${b['id']}">uuid</div>
-                </th>
-                <td><div class="slds-truncate" th:text="${b['correoRepresentante']}">representante@ong.org</div></td>
-                <td><div class="slds-truncate" th:text="${b['fechaAlta']}">2026-10-30</div></td>
-                <td>
-                  <div class="slds-truncate" style="max-width: 340px; font-size: 0.82rem; color: #334155;"
-                       th:text="${b['necesidadesTexto'] != null ? b['necesidadesTexto'] : (b['necesidadesDeclaradas'] != null ? (#lists.size(b['necesidadesDeclaradas']) + ' necesidades') : '0 necesidades')}">1 necesidad</div>
-                </td>
-              </tr>
-              <tr th:if="${#lists.isEmpty(beneficiarios)}">
-                <td colspan="4" class="slds-text-color_weak slds-p-around_medium">No hay beneficiarios registrados en el sistema de donaciones.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </article>
-
     <!-- ==================== MODAL SLDS DE CONFIRMACIÓN: MARCAR VENCIDA ==================== -->
     <div id="modal-confirmar-vencer" style="display: none;">
       <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open" aria-modal="true" style="z-index: 10001;">
         <div class="slds-modal__container" style="max-width: 520px;">
           <header class="slds-modal__header slds-theme_error slds-theme_alert-texture">
-            <button class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarModalVencer()" title="Cerrar modal" aria-label="Cerrar">
+            <button type="button" class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarModalVencer()" title="Cerrar modal" aria-label="Cerrar">
               <span aria-hidden="true">✕</span>
               <span class="slds-assistive-text">Cerrar</span>
             </button>
@@ -367,29 +293,90 @@
             <p id="vencer-detalle" class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
               Detalle del lote
             </p>
-            <p class="slds-text-body_small slds-m-top_small" style="color: #64748b; background: #fef2f2; border: 1px solid #fee2e2; padding: 10px; border-radius: 6px;">
-              ⚠️ Esta acción retirará inmediatamente los bienes de la bandeja de matchmaking y los registrará en auditoría de descarte sanitario.
+            <p class="slds-text-body_small slds-m-top_small" style="color: #475569; background: #fef2f2; border: 1px solid #fee2e2; padding: 10px; border-radius: 6px;">
+              Esta acción retirará inmediatamente los bienes de la bandeja de matchmaking y los registrará en auditoría de descarte sanitario.
             </p>
           </div>
           <footer class="slds-modal__footer" style="display: flex; justify-content: flex-end; gap: 8px;">
-            <button type="button" class="slds-button slds-button_neutral" onclick="cerrarModalVencer()" style="min-height: 48px;">
+            <button type="button" class="slds-button slds-button_neutral" onclick="cerrarModalVencer()" style="min-height: 36px; padding: 0 14px; border-radius: 6px; font-weight: 600;">
               Cancelar
             </button>
             <form id="form-vencer-donacion" method="post" action="">
-              <button type="submit" class="slds-button slds-button_destructive" style="font-weight: 800; min-height: 48px;">
+              <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+              <button type="submit" class="slds-button slds-button_destructive" style="font-weight: 700; min-height: 36px; padding: 0 14px; border-radius: 6px;">
                 Sí, marcar como Vencida
               </button>
             </form>
           </footer>
         </div>
       </section>
-      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10000; background: rgba(0,0,0,0.5);"></div>
+      <div class="slds-backdrop slds-backdrop_open" onclick="cerrarModalVencer()" style="z-index: 10000; background: rgba(0,0,0,0.5);"></div>
+    </div>
+
+    <!-- ==================== MODAL SLDS DE CONFIRMACIÓN: BATCH / AUDITORÍA ==================== -->
+    <div id="modal-confirmar-batch" style="display: none;">
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open" aria-modal="true" style="z-index: 10001;">
+        <div class="slds-modal__container" style="max-width: 500px;">
+          <header class="slds-modal__header">
+            <button type="button" class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarModalConfirmacionBatch()" title="Cerrar" aria-label="Cerrar">
+              <span aria-hidden="true">✕</span>
+            </button>
+            <h2 id="batch-modal-title" class="slds-modal__title slds-hyphenate" style="font-weight: 800;">Confirmar Acción Masiva</h2>
+          </header>
+          <div class="slds-modal__content slds-p-around_large">
+            <p id="batch-modal-body" style="font-size: 0.92rem; line-height: 1.5;"></p>
+          </div>
+          <footer class="slds-modal__footer" style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="slds-button slds-button_neutral" onclick="cerrarModalConfirmacionBatch()">Cancelar</button>
+            <button type="button" id="batch-modal-confirm-btn" class="slds-button slds-button_brand" onclick="ejecutarAccionBatchConfirmada()" style="font-weight: 700;">Confirmar y Ejecutar</button>
+          </footer>
+        </div>
+      </section>
+      <div class="slds-backdrop slds-backdrop_open" onclick="cerrarModalConfirmacionBatch()" style="z-index: 10000; background: rgba(0,0,0,0.5);"></div>
     </div>
 
   </div>
 
   <th:block id="page-scripts">
     <script>
+      var accionBatchPendiente = null;
+
+      window.filtrarPendientesMatchmaking = function () {
+        var input = document.getElementById('buscador-pendientes-mm');
+        var q = (input ? input.value : '').trim().toLowerCase();
+        document.querySelectorAll('.mm-pendiente-row').forEach(function (tr) {
+          var txt = (tr.getAttribute('data-search') || '').toLowerCase();
+          tr.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+        });
+      };
+
+      window.abrirModalConfirmacionBatch = function (tipo) {
+        accionBatchPendiente = tipo;
+        var modal = document.getElementById('modal-confirmar-batch');
+        var title = document.getElementById('batch-modal-title');
+        var body = document.getElementById('batch-modal-body');
+        if (tipo === 'batch') {
+          if (title) title.textContent = 'Ejecutar Asignación Automática';
+          if (body) body.textContent = 'Se asignarán automáticamente todas las donaciones pendientes en depósito a las organizaciones beneficiarias más compatibles según el motor híbrido y se intentará planificar sus rutas.';
+        } else {
+          if (title) title.textContent = 'Ejecutar Auditoría de Vencimientos';
+          if (body) body.textContent = 'Se revisarán todas las donaciones en depósito con fecha de vencimiento cumplida para retirarlas sanitariamente de la cola de asignación.';
+        }
+        if (modal) modal.style.display = 'block';
+      };
+
+      window.cerrarModalConfirmacionBatch = function () {
+        var modal = document.getElementById('modal-confirmar-batch');
+        if (modal) modal.style.display = 'none';
+        accionBatchPendiente = null;
+      };
+
+      window.ejecutarAccionBatchConfirmada = function () {
+        var formId = accionBatchPendiente === 'batch' ? 'form-matchmaking-batch' : 'form-auditoria-vencidos';
+        var form = document.getElementById(formId);
+        if (form) form.submit();
+      };
+
       window.abrirModalVencer = function (id, codigo, descripcion) {
         var modal = document.getElementById('modal-confirmar-vencer');
         var form = document.getElementById('form-vencer-donacion');
@@ -411,6 +398,7 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' || e.key === 'Esc') {
           window.cerrarModalVencer();
+          window.cerrarModalConfirmacionBatch();
         }
       });
     </script>
@@ -418,4 +406,3 @@
 
 </body>
 </html>
-

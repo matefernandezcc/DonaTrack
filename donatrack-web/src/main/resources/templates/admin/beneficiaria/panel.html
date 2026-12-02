@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/layout-admin :: layout(~{::title}, ~{::#page-header-title}, ~{::#main-content-slot}, ~{})}">
+      th:replace="~{layout/layout-admin :: layout(~{::title}, ~{::#page-header-title}, ~{::#main-content-slot}, ~{::#page-scripts})}">
 <head>
   <title>DonaTrack · Panel de la Organización</title>
 </head>
@@ -11,7 +11,7 @@
   <div id="main-content-slot">
 
     <!-- ==================== TARJETA DE IDENTIDAD INSTITUCIONAL ==================== -->
-    <article class="slds-card slds-p-around_large slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <article class="slds-card slds-p-around_large slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
       <div class="slds-grid slds-grid_vertical-align-center slds-wrap" style="gap: 20px;">
         
         <div class="slds-col slds-no-flex">
@@ -23,10 +23,10 @@
 
         <div class="slds-col slds-has-flexi-truncate">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <h2 class="slds-text-heading_medium" style="font-weight: 800; color: #0f172a; font-size: 1.4rem;" th:text="${nombreOrganizacion}">
+            <h2 class="slds-text-heading_medium dt-org-name" style="font-weight: 800; font-size: 1.4rem;" th:text="${nombreOrganizacion}">
               Fundación Esperanza
             </h2>
-            <span class="slds-badge slds-theme_success" style="font-size: 0.76rem; font-weight: 700; padding: 3px 10px; border-radius: 12px;">
+            <span class="slds-badge" style="background: #166534; color: #ffffff; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
               ONG Verificada y Auditada
             </span>
           </div>
@@ -35,7 +35,7 @@
             Entidad comunitaria registrada en la red solidaria DonaTrack.
           </p>
 
-          <div class="slds-grid slds-wrap slds-m-top_x-small" style="gap: 16px; font-size: 0.82rem; color: #475569;">
+          <div class="slds-grid slds-wrap slds-m-top_x-small dt-org-meta" style="gap: 16px; font-size: 0.82rem;">
             <span class="slds-grid slds-grid_vertical-align-center">
               Dirección: <strong class="slds-m-left_xx-small" th:text="${direccionOrganizacion}">Calle 50 742, La Plata, Buenos Aires</strong>
             </span>
@@ -50,19 +50,44 @@
 
         <!-- Acciones Rápidas -->
         <div class="slds-col slds-no-flex" style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <a th:href="@{/app/beneficiaria/necesidades}" class="slds-button slds-button_neutral" style="font-weight: 600;">
+          <button type="button" onclick="abrirWelcomeBenefModal()" class="slds-button slds-button_neutral" style="font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center;">
+            Guía de Inicio
+          </button>
+          <a th:href="@{/app/organizaciones/{id}(id=${beneficiarioId != null ? beneficiarioId : 'esperanza'}, nombre=${nombreOrganizacion})}" class="slds-button slds-button_neutral" style="font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center;">
+            Ver Mi Página Pública
+          </a>
+          <a th:href="@{/app/beneficiaria/necesidades}" class="slds-button slds-button_neutral" style="font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center;">
             Nueva Necesidad
           </a>
-          <a th:href="@{/app/beneficiaria/entregas}" class="slds-button slds-button_brand" style="background: #166534; border-color: #166534; font-weight: 700;">
-            Recepcionar
+          <a th:href="@{/app/beneficiaria/entregas}" class="slds-button slds-button_brand" style="background: #166534; border-color: #166534; color: #ffffff; font-weight: 700; min-height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center;">
+            Confirmar Entregas
           </a>
         </div>
 
       </div>
     </article>
 
-    <!-- ==================== 4 INDICADORES OPERATIVOS ==================== -->
-    <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_large">
+    <!-- Guía Rápida en 3 Pasos para Organizaciones -->
+    <div class="dt-guide-strip slds-m-bottom_large">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <strong style="display: block; font-size: 0.9rem; margin-bottom: 3px;">Cómo gestionar tus donaciones en 3 pasos</strong>
+          <span style="font-size: 0.82rem; line-height: 1.45;">
+            <strong>1.</strong> Publicá tus necesidades prioritarias &nbsp;→&nbsp;
+            <strong>2.</strong> Seguí los camiones asignados hacia tu sede &nbsp;→&nbsp;
+            <strong>3.</strong> Confirmá la recepción sacando una foto al llegar el vehículo.
+          </span>
+        </div>
+        <a th:href="@{/app/beneficiaria/necesidades}" class="slds-button slds-button_neutral"
+           style="font-weight: 700; min-height: 34px; padding: 0 12px; border-radius: 6px;">
+          + Declarar Necesidad
+        </a>
+      </div>
+    </div>
+
+    <!-- ==================== 4 INDICADORES OPERATIVOS (Solo visibles cuando hay actividad real) ==================== -->
+    <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_large"
+         th:if="${kilosRecibidos > 0 or totalEnCamino > 0 or totalRecibidas > 0 or totalNecesidades > 0}">
       
       <!-- Kilos Recibidos -->
       <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4 slds-m-bottom_small">
@@ -71,7 +96,7 @@
                th:text="${#numbers.formatInteger(kilosRecibidos, 0, 'POINT')} + ' kg'">
             0 kg
           </div>
-          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.72rem; color: #64748b; font-weight: 700;">
+          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.8rem; color: #64748b; font-weight: 700;">
             Mercadería Recepcionada
           </div>
         </div>
@@ -84,7 +109,7 @@
                th:text="${totalEnCamino} + ' pendientes'">
             0 pendientes
           </div>
-          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.72rem; color: #64748b; font-weight: 700;">
+          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.8rem; color: #64748b; font-weight: 700;">
             Entregas en Camino
           </div>
         </div>
@@ -97,7 +122,7 @@
                th:text="${totalRecibidas} + ' recibidas'">
             0 recibidas
           </div>
-          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.72rem; color: #64748b; font-weight: 700;">
+          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.8rem; color: #64748b; font-weight: 700;">
             Remitos Digitales Conformes
           </div>
         </div>
@@ -110,7 +135,7 @@
                th:text="${totalNecesidades} + ' pedidos'">
             0 pedidos
           </div>
-          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.72rem; color: #64748b; font-weight: 700;">
+          <div class="slds-text-title_caps slds-m-top_xx-small" style="font-size: 0.8rem; color: #64748b; font-weight: 700;">
             Necesidades Declaradas
           </div>
         </div>
@@ -136,7 +161,7 @@
               </div>
             </header>
             <a th:href="@{/app/beneficiaria/entregas}" class="slds-button slds-button_neutral slds-button_small" style="font-weight: 600;">
-              Ver Rutas
+              Ver Todas las Entregas
             </a>
           </div>
 
@@ -151,8 +176,9 @@
                 <div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <strong style="color: #014486; font-size: 1rem;" th:text="${e.codigoCorto}">#DT-3300</strong>
-                    <span class="slds-badge slds-badge_lightest" style="font-size: 0.72rem; font-weight: 700;" th:text="${e.estado}">
-                      EN_CAMINO
+                    <span class="slds-badge slds-badge_lightest" style="font-size: 0.72rem; font-weight: 700;"
+                          th:text="${(e.rutaIniciada or e.estado == 'EN_TRASLADO' or e.estado == 'EN_CAMINO') ? 'En camino hacia tu sede' : 'Programada en depósito'}">
+                      En camino hacia tu sede
                     </span>
                   </div>
                   <div style="font-size: 0.84rem; color: #334155; margin-top: 4px;">
@@ -164,9 +190,9 @@
                 </div>
 
                 <div>
-                  <a th:href="@{/app/beneficiaria/entregas}" class="slds-button slds-button_brand"
-                     style="background: #166534; border-color: #166534; font-weight: 700; font-size: 0.82rem; padding: 0 14px;">
-                    Recepcionar
+                  <a th:href="@{/app/beneficiaria/entregas(entregaId=${e.idEntrega})}" class="slds-button slds-button_brand"
+                     style="background: #166534; border-color: #166534; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0 14px; min-height: 36px; border-radius: 6px; display: inline-flex; align-items: center;">
+                    Confirmar Entrega
                   </a>
                 </div>
               </div>
@@ -230,7 +256,196 @@
 
     </div>
 
+    <!-- ==================== MODAL DE BIENVENIDA ESTILO SALESFORCE WELCOME MAT (BENEFICIARIA) ==================== -->
+    <div id="welcome-beneficiaria-modal" hidden style="display: none; position: fixed; inset: 0; z-index: 10050;">
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large" aria-modal="true" style="z-index: 10052; pointer-events: auto;">
+        <div class="slds-modal__container" style="max-width: 880px; width: 94vw; padding: 0; position: relative; z-index: 10053; pointer-events: auto;">
+          <div class="dt-welcome-mat" style="pointer-events: auto;">
+            <button type="button" id="btn-close-welcome-benef-x" class="slds-button slds-modal__close dt-modal-close-btn dt-welcome-mat__close"
+              onclick="cerrarWelcomeBenefModal()" title="Cerrar" aria-label="Cerrar"
+              style="position: absolute !important; top: -14px !important; right: -14px !important; width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 6px !important;">
+              <span aria-hidden="true" style="font-size: 0.95rem !important;">✕</span>
+              <span class="slds-assistive-text">Cerrar</span>
+            </button>
+
+            <div class="slds-grid slds-wrap" style="border-radius: 6px; overflow: hidden;">
+              <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 dt-welcome-mat__left--benef"
+                style="position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px;">
+                <div style="padding: 36px 28px 16px 28px; text-align: center; z-index: 1;">
+                  <h2 class="dt-welcome-mat__left-title" style="font-weight: 800; font-size: 1.5rem; line-height: 1.2; margin: 0 0 14px 0;">
+                    ¡Bienvenidos a DonaTrack, <span th:text="${nombreOrganizacion}">Organización</span>!
+                  </h2>
+                  <p class="dt-welcome-mat__left-text" style="font-size: 0.84rem; line-height: 1.45; margin: 0 0 10px 0; text-align: left;">
+                    Gestioná las donaciones y arribos para tu comedor desde un solo lugar:
+                  </p>
+                  <ul class="slds-list_dotted dt-welcome-mat__left-text" style="text-align: left; font-size: 0.82rem; line-height: 1.45; margin: 0 0 18px 16px;">
+                    <li>Publicá tus necesidades reales para donantes</li>
+                    <li>Seguí en vivo los móviles asignados a tu sede</li>
+                    <li>Confirmá recepciones con remito y foto del comprobante</li>
+                    <li>Mostrá transparencia en tu página pública</li>
+                  </ul>
+                  <div style="margin-bottom: 12px;">
+                    <button type="button" class="slds-button slds-button_brand" onclick="cerrarWelcomeBenefModal()"
+                      style="min-height: 36px; padding: 0 20px; font-weight: 600; border-radius: 4px; background: #166534; border-color: #166534;">
+                      Explorar mi portal
+                    </button>
+                  </div>
+                  <label class="slds-checkbox dt-welcome-mat__left-text" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.8rem;">
+                    <input type="checkbox" id="welcome-benef-no-mostrar" />
+                    <span class="slds-checkbox_faux" style="border-color: #64748b; background: #ffffff;"></span>
+                    <span class="slds-form-element__label dt-welcome-mat__left-text" style="font-size: 0.8rem; padding: 0;">No volver a mostrar</span>
+                  </label>
+                </div>
+
+                <div style="width: 100%; line-height: 0; margin-top: auto;">
+                  <svg viewBox="0 0 400 115" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="width: 100%; height: 105px; display: block;">
+                    <path d="M0 90 L75 38 L145 78 L225 26 L305 72 L360 44 L400 68 L400 115 L0 115 Z" fill="#86efac" opacity="0.65"/>
+                    <path d="M0 100 L55 58 L120 88 L195 36 L265 82 L335 48 L400 84 L400 115 L0 115 Z" fill="#4ade80" opacity="0.65"/>
+                    <path d="M0 95 Q110 72 220 96 T400 92 L400 115 L0 115 Z" fill="#16a34a" opacity="0.45"/>
+                    <path d="M0 105 Q140 88 280 104 T400 102 L400 115 L0 115 Z" fill="#166534" opacity="0.45"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="slds-col slds-size_1-of-1 slds-medium-size_7-of-12 dt-welcome-mat__right"
+                style="padding: 26px 28px 20px 28px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; flex-direction: column; gap: 11px;">
+                  <a th:href="@{/app/beneficiaria/necesidades}" onclick="cerrarWelcomeBenefModal()" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #166534;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#task}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Declará tus necesidades materiales</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Indicá qué alimentos, abrigo o insumos precisa tu comedor para activar el matchmaking solidario.
+                      </span>
+                    </div>
+                  </a>
+
+                  <a th:href="@{/app/beneficiaria/entregas}" onclick="cerrarWelcomeBenefModal()" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #0176d3;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#truck}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Seguí los camiones en camino</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Consultá patente, chofer y ubicación en el mapa de paradas cuando despachamos una carga hacia tu sede.
+                      </span>
+                    </div>
+                  </a>
+
+                  <a th:href="@{/app/beneficiaria/entregas}" onclick="cerrarWelcomeBenefModal()" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#check}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Confirmá recepción con remito y foto</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Al recibir el camión en tu puerta, subí el comprobante firmado para certificar la entrega al donante.
+                      </span>
+                    </div>
+                  </a>
+
+                  <a th:href="@{/app/organizaciones/{id}(id=${beneficiarioId != null ? beneficiarioId : 'esperanza'}, nombre=${nombreOrganizacion})}" onclick="cerrarWelcomeBenefModal()" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#company}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Tu perfil público transparente</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Los donantes pueden encontrar tu comedor en el directorio y apoyar tus causas activas directamente.
+                      </span>
+                    </div>
+                  </a>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 18px;">
+                  <a th:href="@{/app/beneficiaria/necesidades}" class="slds-button slds-button_brand" onclick="cerrarWelcomeBenefModal()"
+                    style="min-height: 36px; padding: 0 18px; font-weight: 600; border-radius: 4px; background: #166534; border-color: #166534;">
+                    Cargar mi primera necesidad
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="backdrop-welcome-benef" class="slds-backdrop slds-backdrop_open" style="z-index: 10051; opacity: 0.6;" onclick="cerrarWelcomeBenefModal()"></div>
+    </div>
+
   </div>
+
+  <th:block id="page-scripts">
+    <script th:inline="javascript">
+      (function () {
+        var benefUser = (/*[[${nombreUsuario}]]*/ 'beneficiaria') || 'beneficiaria';
+        var welcomeBenefKey = 'donatrack_welcome_benef_' + String(benefUser).toLowerCase();
+
+        function ensureModalPortal() {
+          var modal = document.getElementById('welcome-beneficiaria-modal');
+          if (modal && modal.parentNode !== document.body) {
+            document.body.appendChild(modal);
+          }
+          return modal;
+        }
+
+        window.abrirWelcomeBenefModal = function () {
+          var modal = ensureModalPortal();
+          var chk = document.getElementById('welcome-benef-no-mostrar');
+          try {
+            if (chk) chk.checked = (localStorage.getItem(welcomeBenefKey) === 'true');
+          } catch (e) {}
+          if (modal) {
+            modal.removeAttribute('hidden');
+            modal.style.setProperty('display', 'block', 'important');
+          }
+        };
+
+        window.cerrarWelcomeBenefModal = function () {
+          var modal = document.getElementById('welcome-beneficiaria-modal');
+          if (modal) {
+            modal.style.setProperty('display', 'none', 'important');
+            modal.setAttribute('hidden', '');
+          }
+          try {
+            localStorage.setItem(welcomeBenefKey, 'true');
+          } catch (e) {}
+        };
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' || e.key === 'Esc') {
+            var modal = document.getElementById('welcome-beneficiaria-modal');
+            if (modal && !modal.hasAttribute('hidden') && modal.style.display !== 'none') {
+              window.cerrarWelcomeBenefModal();
+            }
+          }
+        });
+
+        function initWelcomeBenef() {
+          ensureModalPortal();
+          try {
+            if (localStorage.getItem(welcomeBenefKey) !== 'true') {
+              window.abrirWelcomeBenefModal();
+            }
+          } catch (e) {}
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initWelcomeBenef);
+        } else {
+          initWelcomeBenef();
+        }
+      })();
+    </script>
+  </th:block>
 
 </body>
 </html>

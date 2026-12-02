@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -49,8 +50,12 @@ public class PublicController {
   private String n8nUrl = "http://localhost:5678";
 
   @org.springframework.beans.factory.annotation.Value(
-      "${donatrack.api.auth-url:${AUTH_URL:http://localhost:8004}}")
-  private String authUrl = "http://localhost:8004";
+      "${donatrack.internal-api-key:${INTERNAL_API_KEY:donatrack-internal-key-change-in-prod}}")
+  private String internalApiKey = "donatrack-internal-key-change-in-prod";
+
+  @org.springframework.beans.factory.annotation.Value(
+      "${donatrack.auth.public-url:${AUTH_PUBLIC_URL:http://localhost:8004}}")
+  private String authPublicUrl = "http://localhost:8004";
 
   public PublicController(
       AuthGateway authGateway,
@@ -197,14 +202,16 @@ public class PublicController {
                 if (compObj instanceof Map<?, ?> compMap) {
                   Map<String, Object> compSanitizado = new HashMap<>();
                   compMap.forEach((k, v) -> compSanitizado.put(String.valueOf(k), v));
-                  String defaultRemito = "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-3300.webp";
+                  String defaultRemito = "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-placeholder.webp";
                   if (compMap.get("fotos") instanceof List<?> fotosList) {
                     List<String> fotosSanitizadas = new ArrayList<>();
                     for (Object f : fotosList) {
                       if (f != null) {
                         String fStr = f.toString().trim();
                         if (fStr.contains("storage.donatrack.org")
+                            || fStr.contains("fotos.donatrack.org")
                             || fStr.endsWith(".pdf")
+                            || fStr.contains("remito-3300")
                             || fStr.contains("remito-3200")
                             || fStr.contains("remito-lp-742")
                             || fStr.contains("remito-verificado-app.jpeg")) {
@@ -238,7 +245,7 @@ public class PublicController {
                 "error",
                 "No se encontró el remito "
                     + codigo
-                    + ". Probá con códigos de prueba: #DT-3300, #DT-3200 o patente AF456CD."));
+                    + ". Verificá que el código o la patente ingresada sean correctos."));
   }
 
   @GetMapping(
@@ -380,7 +387,259 @@ public class PublicController {
       }
     }
     model.addAttribute("ranking", ranking);
+    List<Map<String, Object>> todasNovedades = obtenerNovedades();
+    model.addAttribute(
+        "novedadesDestacadas", todasNovedades.subList(0, Math.min(3, todasNovedades.size())));
     return "public/index";
+  }
+
+  @GetMapping("/novedades")
+  public String novedades(
+      @RequestParam(value = "q", required = false) String busqueda,
+      @RequestParam(value = "categoria", required = false) String categoria,
+      @RequestParam(value = "page", required = false, defaultValue = "1") int page,
+      Model model) {
+    List<Map<String, Object>> todas = obtenerNovedades();
+    List<Map<String, Object>> filtradas = new ArrayList<>();
+    String qLower = busqueda != null ? busqueda.trim().toLowerCase() : "";
+    String catLower = categoria != null ? categoria.trim().toLowerCase() : "";
+
+    for (Map<String, Object> item : todas) {
+      String titulo = String.valueOf(item.getOrDefault("titulo", "")).toLowerCase();
+      String resumen = String.valueOf(item.getOrDefault("resumen", "")).toLowerCase();
+      String cat = String.valueOf(item.getOrDefault("categoria", "")).toLowerCase();
+      boolean matchQ = qLower.isBlank() || titulo.contains(qLower) || resumen.contains(qLower);
+      boolean matchC = catLower.isBlank() || cat.equals(catLower);
+      if (matchQ && matchC) {
+        filtradas.add(item);
+      }
+    }
+
+    int pageSize = 6;
+    int totalItems = filtradas.size();
+    int totalPaginas = Math.max(1, (int) Math.ceil((double) totalItems / pageSize));
+    int paginaActual = Math.max(1, Math.min(page, totalPaginas));
+    int fromIndex = Math.min((paginaActual - 1) * pageSize, totalItems);
+    int toIndex = Math.min(fromIndex + pageSize, totalItems);
+
+    model.addAttribute("novedades", filtradas.subList(fromIndex, toIndex));
+    model.addAttribute("totalResultados", totalItems);
+    model.addAttribute("paginaActual", paginaActual);
+    model.addAttribute("totalPaginas", totalPaginas);
+    model.addAttribute("busqueda", busqueda != null ? busqueda : "");
+    model.addAttribute("categoriaSeleccionada", categoria != null ? categoria : "");
+    return "public/novedades";
+  }
+
+  @GetMapping("/novedades/{id}")
+  public String novedadDetalle(@PathVariable("id") String id, Model model) {
+    List<Map<String, Object>> todas = obtenerNovedades();
+    Map<String, Object> encontrada = null;
+    List<Map<String, Object>> ultimas = new ArrayList<>();
+
+    for (Map<String, Object> item : todas) {
+      if (id.equals(item.get("id"))) {
+        encontrada = item;
+      } else if (ultimas.size() < 3) {
+        ultimas.add(item);
+      }
+    }
+
+    if (encontrada == null) {
+      return "redirect:/novedades";
+    }
+
+    model.addAttribute("novedad", encontrada);
+    model.addAttribute("ultimasNovedades", ultimas);
+    return "public/novedad-detalle";
+  }
+
+  private List<Map<String, Object>> obtenerNovedades() {
+    return List.of(
+        Map.of(
+            "id", "furor-gta-vi-campana-solidaria-consolas-y-videojuegos",
+            "titulo", "Furor por el estreno de GTA VI: habilitamos la recepción solidaria de consolas, periféricos y videojuegos",
+            "fecha", "noviembre 19, 2026",
+            "fechaCorta", "19/11/2026",
+            "categoria", "Campañas",
+            "imagen", "/img/nov-campana-gamer-gta6.jpg",
+            "resumen", "Con el lanzamiento más esperado de la década y el recambio masivo de hardware en la comunidad gamer, abrimos una campaña especial para donar consolas de generaciones anteriores, joysticks y juegos físicos destinados a hogares convivenciales y centros juveniles...",
+            "parrafosIntro", List.of(
+                "El estreno mundial de Grand Theft Auto VI revolucionó hoy las redes sociales y disparó una ola histórica de actualización de consolas, placas de video y pantallas en todo el país. Frente a ese entusiasmo colectivo, desde DonaTrack lanzamos una campaña semanal especial para transformar ese recambio tecnológico en inclusión recreativa.",
+                "Bajo la categoría de Juguetes y Recreación, durante esta semana recibimos consolas de generaciones anteriores (PS4, Xbox One, Nintendo Switch), joysticks funcionales, auriculares, monitores y videojuegos físicos para equipar salas de encuentro en centros juveniles, hogares convivenciales y puntos digitales barriales."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "De tu setup anterior a un espacio juvenil",
+                    "parrafos", List.of(
+                        "Cada equipo que queda guardado tras dar el salto a la nueva generación rumbo a Vice City puede convertirse en una herramienta real de integración y juego compartido para adolescentes que asisten a centros comunitarios después del horario escolar.",
+                        "Nuestro equipo de recepción verifica el estado básico de cables y mandos antes de asignarlos mediante matchmaking a organizaciones con talleres juveniles o espacios lúdicos declarados en su perfil de necesidades.")),
+                Map.of(
+                    "subtitulo", "Criterios de asignación responsables",
+                    "parrafos", List.of(
+                        "Para los hogares de niños y espacios infantiles priorizamos la entrega de títulos deportivos, cooperativos, de aventuras y clasificación ATP, mientras que las consolas y monitores se distribuyen con acta digital y remito trazable igual que cualquier otro bien material.",
+                        "Si esta semana renovaste tu equipo por el estreno más esperado del año, podés registrar tu donación desde el Portal Donante y seguir su recorrido hasta la entidad receptora.")))),
+        Map.of(
+            "id", "x-jornada-mundial-de-los-pobres",
+            "titulo", "X Jornada Mundial de los Pobres: una invitación a ser refugio y construir comunidad",
+            "fecha", "noviembre 15, 2026",
+            "fechaCorta", "15/11/2026",
+            "categoria", "Comunidad",
+            "imagen", "/img/nov-jornada-pobres.jpg",
+            "resumen", "El domingo 15 de noviembre se celebra la décima edición de la Jornada Mundial con acciones concretas en comedores y centros comunitarios...",
+            "parrafosIntro", List.of(
+                "El domingo 15 de noviembre se celebra la décima edición de la Jornada Mundial de los Pobres bajo el lema «El Señor es el refugio de los pobres». La convocatoria renueva el llamado a vivir una solidaridad concreta, que se traduzca en cercanía y compromiso en cada barrio.",
+                "¿Qué significa ser refugio para quienes más lo necesitan? No se trata solamente de responder a una necesidad urgente, sino de construir comunidades capaces de recibir, escuchar y acompañar; espacios donde cada persona sea reconocida en su dignidad y encuentre oportunidades para desarrollar sus proyectos de vida.",
+                "La Jornada invita a mirar de cerca las distintas formas que adopta la vulnerabilidad. A la falta de recursos materiales se suman, muchas veces, la soledad, la exclusión y las dificultades para acceder a derechos y oportunidades. Por eso, también interpela a revisar los vínculos que construimos en nuestras redes locales.",
+                "Desde su primera edición, esta fecha convoca a instituciones educativas, organizaciones barriales, voluntarios y donantes particulares a poner a las personas en situación de pobreza en el centro de la acción comunitaria."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Una solidaridad que se hace compromiso",
+                    "parrafos", List.of(
+                        "Este llamado adquiere un significado particular a partir de las redes solidarias que articulan en todo el país entre centros de recepción, flotas voluntarias y comedores comunitarios.",
+                        "Cada aporte registrado —desde alimentos no perecederos hasta indumentaria y kits educativos— refleja la convicción de que nadie debe quedar afuera y de que compartir los recursos disponibles multiplica las oportunidades de quienes atraviesan momentos difíciles.",
+                        "El protagonismo de jóvenes y familias que se suman al voluntariado logístico fortalece una cultura del encuentro frente al individualismo.")),
+                Map.of(
+                    "subtitulo", "Redes federales y promoción humana",
+                    "parrafos", List.of(
+                        "A lo largo de todo el país, miles de personas y organizaciones sostienen una labor compartida especialmente en los territorios donde la vulnerabilidad requiere respuestas colectivas.",
+                        "Con herramientas digitales abiertas y seguimiento por remito en destino, DonaTrack acompaña a espacios comunitarios de distintas provincias para ampliar su alcance y fortalecer capacidades.",
+                        "En sintonía con la X Jornada Mundial de los Pobres, renovamos la invitación a toda la sociedad a ser parte activa de este camino, porque la esperanza se alienta con hechos concretos.")))),
+        Map.of(
+            "id", "compromiso-solidario-y-esperanza-en-comunidad",
+            "titulo", "Compromiso solidario: la cercanía que transforma la asistencia en encuentro",
+            "fecha", "noviembre 11, 2026",
+            "fechaCorta", "11/11/2026",
+            "categoria", "Comunidad",
+            "imagen", "/img/nov-visita-pastoral.jpg",
+            "resumen", "El trabajo articulado entre donantes, equipos territoriales y centros comunitarios dejó una huella profunda en cientos de familias asistidas...",
+            "parrafosIntro", List.of(
+                "Las jornadas recientes de movilización social mostraron cómo la solidaridad organizada puede dar respuestas rápidas sin perder la calidez humana en cada entrega.",
+                "Más allá de los bienes materiales trasladados, referentes barriales y donantes destacaron el valor de generar lazos estables entre quienes ofrecen ayuda y quienes sostienen los comedores día a día."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Del aporte puntual al acompañamiento sostenido",
+                    "parrafos", List.of(
+                        "A través de campañas segmentadas por necesidad real, las entidades beneficiarias reciben exactamente aquello que precisan para sus familias: alimentos secos, abrigo por talles y útiles escolares.",
+                        "Cada entrega confirmada fotográficamente refuerza la confianza de los donantes y consolida una red solidaria previsible durante todo el año.")))),
+        Map.of(
+            "id", "voluntariado-juvenil-y-nuevos-espacios-de-ayuda",
+            "titulo", "Convocatoria abierta al voluntariado y a nuevos espacios de ayuda en todo el país",
+            "fecha", "octubre 29, 2026",
+            "fechaCorta", "29/10/2026",
+            "categoria", "Campañas",
+            "imagen", "/img/nov-bienvenida-comunidad.jpg",
+            "resumen", "Convocamos a nuevas organizaciones barriales, merenderos y voluntarios logísticos a sumarse a la red de trazabilidad abierta...",
+            "parrafosIntro", List.of(
+                "Con el crecimiento sostenido de campañas en AMBA, Córdoba, Mendoza y el Litoral, abrimos una nueva etapa de inscripción para organizaciones comunitarias y voluntarios de transporte.",
+                "El objetivo es acercar centros de recepción a cada barrio y reducir los tiempos entre el ingreso de donaciones y su llegada efectiva a destino."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Cómo participar desde tu ciudad",
+                    "parrafos", List.of(
+                        "Las instituciones con personería verificable pueden postularse desde el portal público especificando sus necesidades prioritarias, días de recepción y capacidad de almacenamiento.",
+                        "Quienes deseen colaborar con traslados o clasificación pueden sumarse a los equipos regionales coordinados en cada nodo.")))),
+        Map.of(
+            "id", "semana-social-construyendo-puentes-hacia-el-bien-comun",
+            "titulo", "Semana Social 2026: construyendo puentes hacia el bien común",
+            "fecha", "septiembre 11, 2026",
+            "fechaCorta", "11/09/2026",
+            "categoria", "Institucional",
+            "imagen", "/img/nov-semana-social.jpg",
+            "resumen", "Con el espíritu de fortalecer el diálogo multisectorial, compartimos experiencias sobre innovación social, trazabilidad y equidad alimentaria...",
+            "parrafosIntro", List.of(
+                "Durante las jornadas de la Semana Social 2026, referentes de organizaciones civiles, universidades y municipios analizaron estrategias para mejorar la distribución de recursos esenciales.",
+                "En ese espacio se presentó el modelo de matchmaking equilibrado que evita la concentración de envíos en unos pocos centros y prioriza zonas con mayores carencias declaradas."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Tecnología cívica al servicio de las comunidades",
+                    "parrafos", List.of(
+                        "La digitalización de remitos y la verificación en tiempo real permiten detectar cuellos de botella logísticos y optimizar rutas urbanas y rurales.",
+                        "El encuentro concluyó con el compromiso conjunto de impulsar estándares abiertos de rendición de cuentas en toda la economía social.")))),
+        Map.of(
+            "id", "rutas-solidarias-flotas-colaborativas-para-llegar-mas-lejos",
+            "titulo", "Rutas solidarias: articulación logística para llegar a más comunidades",
+            "fecha", "julio 24, 2026",
+            "fechaCorta", "24/07/2026",
+            "categoria", "Logística",
+            "imagen", "/img/nov-rutas-solidaridad.jpg",
+            "resumen", "Nuevos acuerdos de movilidad colaborativa amplían la cobertura de repartos solidarios hacia localidades alejadas de los grandes centros urbanos...",
+            "parrafosIntro", List.of(
+                "El transporte suele ser uno de los mayores desafíos para que las donaciones acumuladas en centros urbanos lleguen a barrios periféricos y localidades del interior.",
+                "Mediante convenios con flotas colaborativas y vehículos habilitados, se incorporaron corredores periódicos con hoja de ruta digital y confirmación en sede."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Trazabilidad completa en cada kilómetro",
+                    "parrafos", List.of(
+                        "Cada despacho asignado genera un código de seguimiento público que permite a los donantes y organizaciones visualizar las etapas de preparación, tránsito y recepción.",
+                        "De este modo, se agilizan las descargas y se garantiza que cada bulto llegue intacto a quienes lo necesitan.")))),
+        Map.of(
+            "id", "rendicion-anual-y-transparencia-trazable-en-cada-entrega",
+            "titulo", "Rendición y transparencia: cómo verificamos cada aporte de principio a fin",
+            "fecha", "mayo 19, 2026",
+            "fechaCorta", "19/05/2026",
+            "categoria", "Institucional",
+            "imagen", "/img/nov-rendicion-donaciones.jpg",
+            "resumen", "Publicamos los lineamientos actualizados de auditoría abierta, control bromatológico y confirmación fotográfica al pie del camión...",
+            "parrafosIntro", List.of(
+                "La confianza de quienes donan se sostiene con información clara, verificable y accesible en cualquier momento.",
+                "Nuestro protocolo de auditoría abierta conecta el registro inicial en el centro de recepción con la firma y foto de entrega cargada por la entidad beneficiaria."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Indicadores abiertos para toda la comunidad",
+                    "parrafos", List.of(
+                        "El tablero público permite consultar remitos validados, volúmenes distribuidos por categoría y tiempos promedio de llegada a destino.",
+                        "Esta trazabilidad sin intermediarios fortalece tanto a las donaciones individuales como a las alianzas responsables con pymes y universidades.")))),
+        Map.of(
+            "id", "mesas-de-dialogo-sobre-alimentacion-y-habitat-comunitario",
+            "titulo", "Mesas de diálogo sobre alimentación, educación y hábitat comunitario",
+            "fecha", "mayo 8, 2026",
+            "fechaCorta", "08/05/2026",
+            "categoria", "Educación",
+            "imagen", "/img/nov-dialogo-habitat.jpg",
+            "resumen", "Equipos técnicos, docentes y coordinadores de centros educativos compartieron diagnósticos y propuestas para sostener trayectorias barriales...",
+            "parrafosIntro", List.of(
+                "Representantes de centros de apoyo escolar, comedores e institutos de formación mantuvieron una serie de encuentros regionales para alinear prioridades de cara al segundo semestre.",
+                "El eje central estuvo puesto en combinar la asistencia alimentaria urgente con equipamiento educativo y mejora de los espacios físicos donde estudian niños y adolescentes."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Prioridades relevadas en territorio",
+                    "parrafos", List.of(
+                        "Entre las demandas más urgentes surgieron kits escolares completos, mobiliario restaurado, estanterías para despensas comunitarias e insumos de higiene.",
+                        "A partir de estos relevamientos, la plataforma actualiza periódicamente las campañas activas para orientar mejor cada aporte.")))),
+        Map.of(
+            "id", "asistencia-coordinada-frente-a-emergencias-climaticas",
+            "titulo", "Asistencia coordinada para familias afectadas por temporales y emergencias climáticas",
+            "fecha", "enero 30, 2026",
+            "fechaCorta", "30/01/2026",
+            "categoria", "Emergencias",
+            "imagen", "/img/nov-emergencia-zonda.jpg",
+            "resumen", "Equipos locales desplegaron operativos urgentes de agua potable, alimentos secos y kits de emergencia ante eventos climáticos severos...",
+            "parrafosIntro", List.of(
+                "Frente a temporales severos y cortes prolongados de servicios, la coordinación rápida entre municipios, bomberos voluntarios y organizaciones sociales resulta decisiva.",
+                "A través de alertas prioritarias de campaña, cientos de donantes canalizaron en pocas horas bidones de agua, frazadas, calzado impermeable y alimentos listos para consumir."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Respuesta inmediata en los primeros días críticos",
+                    "parrafos", List.of(
+                        "La clasificación previa por prioridad de emergencia permitió priorizar los despachos hacia los centros de evacuados con mayor demanda.",
+                        "Mantener stock preventivo y canales digitales ágiles marca la diferencia cuando cada hora cuenta.")))),
+        Map.of(
+            "id", "red-de-apoyo-solidario-en-patagonia-acompanamiento-terreno",
+            "titulo", "Red de apoyo solidario en la Patagonia: envío urgente de insumos y acompañamiento en terreno",
+            "fecha", "enero 14, 2026",
+            "fechaCorta", "14/01/2026",
+            "categoria", "Emergencias",
+            "imagen", "/img/nov-emergencia-chubut.jpg",
+            "resumen", "Organizaciones cordilleranas y transportistas voluntarios articularon el traslado de equipamiento e insumos esenciales para comunidades afectadas...",
+            "parrafosIntro", List.of(
+                "Ante las emergencias rurales y forestales registradas en la región andina patagónica, brigadistas comunitarios y parroquias locales solicitaron insumos de primera necesidad y elementos de protección.",
+                "Desde distintos puntos del país se organizaron colectas trazables que viajaron en unidades consolidadas directamente hacia los depósitos regionales del sur."),
+            "secciones", List.of(
+                Map.of(
+                    "subtitulo", "Solidaridad federal sin fronteras regionales",
+                    "parrafos", List.of(
+                        "Cada paleta consolidada incluyó inventario detallado de agua mineral, alimentos no perecederos, ropa de trabajo e insumos sanitarios.",
+                        "La red permanece activa acompañando la etapa de reconstrucción junto a referentes y vecinos de la comarca.")))));
   }
 
   private String resolverNombrePublico(
@@ -426,6 +685,8 @@ public class PublicController {
   public String loginPage(
       @RequestParam(value = "error", required = false) String error,
       @RequestParam(value = "logout", required = false) String logout,
+      @RequestParam(value = "campana", required = false) String campana,
+      @RequestParam(value = "section", required = false) String section,
       Model model) {
     if (error != null) {
       if ("oauth_cancelled".equalsIgnoreCase(error)) {
@@ -437,6 +698,12 @@ public class PublicController {
     if (logout != null) {
       model.addAttribute("logoutMessage", "Sesión cerrada correctamente.");
     }
+    if (campana != null && !campana.isBlank()) {
+      model.addAttribute("campana", campana.trim());
+    }
+    if (section != null && !section.isBlank()) {
+      model.addAttribute("section", section.trim());
+    }
     return "public/login";
   }
 
@@ -444,14 +711,44 @@ public class PublicController {
   public String procesarLogin(
       @RequestParam("username") String username,
       @RequestParam("password") String password,
+      @RequestParam(value = "campana", required = false) String campana,
+      @RequestParam(value = "section", required = false) String section,
       HttpServletRequest request,
       HttpServletResponse response,
       RedirectAttributes redirectAttributes) {
     try {
       TokenResponse tokenResponse = authGateway.login(username, password);
+      String rol =
+          tokenResponse != null && tokenResponse.user() != null && tokenResponse.user().rol() != null
+              ? tokenResponse.user().rol()
+              : "DONANTE";
+      if ("BENEFICIARIA_PENDIENTE".equalsIgnoreCase(rol)) {
+        redirectAttributes.addFlashAttribute(
+            "loginError",
+            "Tu cuenta de organización aún está pendiente de validación por un administrador. Te notificaremos cuando sea aprobada para que puedas ingresar.");
+        return "redirect:/login";
+      }
       establecerSesionSegura(tokenResponse.accessToken(), request, response);
 
-      String rol = tokenResponse.user().rol();
+      if ("DONANTE".equalsIgnoreCase(rol)) {
+        if (campana != null && !campana.isBlank()) {
+          String campLower = campana.trim().toLowerCase();
+          String catParam =
+              switch (campLower) {
+                case "alimentos" -> "ALIMENTOS_NO_PERECEDEROS";
+                case "abrigo" -> "ABRIGO_INDUMENTARIA";
+                case "escolar" -> "MOBILIARIO_EQUIPAMIENTO";
+                default -> "";
+              };
+          if (!catParam.isEmpty()) {
+            return "redirect:/app/donante/donaciones?categoria=" + catParam + "&campana=" + campLower;
+          }
+        }
+        if ("campanas".equalsIgnoreCase(section)) {
+          return "redirect:/app/donante?tab=causas";
+        }
+      }
+
       return "redirect:/app/" + rol.toLowerCase();
     } catch (Exception e) {
       log.warn("Fallo de autenticación para usuario {}: {}", username, e.getMessage());
@@ -492,6 +789,28 @@ public class PublicController {
       RedirectAttributes redirectAttributes) {
     try {
       if ("BENEFICIARIA".equalsIgnoreCase(rolParam) || "ONG".equalsIgnoreCase(rolParam)) {
+        String cuitNorm = "";
+        if (cuit != null && !cuit.isBlank()) {
+          cuitNorm = com.donatrack.web.util.InputFormatUtils.normalizarCuit(cuit);
+          if (!com.donatrack.web.util.InputFormatUtils.esCuitValido(cuitNorm)) {
+            redirectAttributes.addFlashAttribute(
+                "registerError",
+                "El CUIT debe tener 11 dígitos en formato XX-XXXXXXXX-X (ej: 20-44535387-7).");
+            return "redirect:/registro?rol=BENEFICIARIA";
+          }
+        }
+
+        String telNorm = "";
+        if (telefono != null && !telefono.isBlank()) {
+          telNorm = com.donatrack.web.util.InputFormatUtils.normalizarCelularArg(telefono);
+          if (!com.donatrack.web.util.InputFormatUtils.esCelularArgStrictValido(telNorm)) {
+            redirectAttributes.addFlashAttribute(
+                "registerError",
+                "Ingresá un celular argentino válido con código de área (ej: +54 9 11 4455-6677 o +54 9 351 455-6677).");
+            return "redirect:/registro?rol=BENEFICIARIA";
+          }
+        }
+
         // Registrar usuario en auth con rol seguro BENEFICIARIA_PENDIENTE
         authGateway.registrar(
             Map.of(
@@ -504,19 +823,15 @@ public class PublicController {
         // Registrar solicitud de adhesión en donatrack-donaciones
         Map<String, String> solicitudData = new HashMap<>();
         solicitudData.put("nombreOng", nombre);
-        solicitudData.put("cuit", cuit != null && !cuit.isBlank() ? cuit : "-");
+        solicitudData.put("cuit", !cuitNorm.isBlank() ? cuitNorm : "-");
         solicitudData.put("direccion", direccion != null && !direccion.isBlank() ? direccion : "-");
         solicitudData.put("email", email);
-        solicitudData.put("telefono", telefono != null && !telefono.isBlank() ? telefono : "-");
+        solicitudData.put("telefono", !telNorm.isBlank() ? telNorm : "-");
         solicitudData.put("responsable", nombre);
         solicitudData.put(
             "tipoEntidad",
             tipoEntidad != null && !tipoEntidad.isBlank() ? tipoEntidad : "Comedor Comunitario");
-        solicitudData.put(
-            "necesidades",
-            necesidades != null && !necesidades.isBlank()
-                ? necesidades
-                : "Registro inicial de adhesión institucional");
+        solicitudData.put("necesidades", necesidades != null ? necesidades.trim() : "");
 
         if (donacionesGateway != null) {
           try {
@@ -533,7 +848,7 @@ public class PublicController {
 
         redirectAttributes.addFlashAttribute(
             "registerSuccess",
-            "Solicitud institucional registrada con éxito. Su cuenta se encuentra en revisión ('BENEFICIARIA_PENDIENTE') para verificación de personería jurídica. Le notificaremos por correo electrónico una vez habilitada.");
+            "Solicitud institucional registrada con éxito. Su cuenta se encuentra en revisión para verificación de personería jurídica. Le notificaremos por correo electrónico una vez habilitada.");
         return "redirect:/login";
       }
 
@@ -546,13 +861,42 @@ public class PublicController {
                   "email", email,
                   "password", password,
                   "rol", "DONANTE"));
+      if (donacionesGateway != null && tokenResponse != null && tokenResponse.user() != null) {
+        try {
+          UUID pId =
+              tokenResponse.user().personaId() != null
+                  ? tokenResponse.user().personaId()
+                  : tokenResponse.user().id();
+          String full = nombre != null ? nombre.trim() : "Donante Web";
+          int sp = full.indexOf(' ');
+          String firstName = sp > 0 ? full.substring(0, sp).trim() : full;
+          String lastName = sp > 0 ? full.substring(sp + 1).trim() : "";
+          String mailClean = email != null ? email.trim() : "";
+          Map<String, Object> personaPayload = new HashMap<>();
+          personaPayload.put("id", pId.toString());
+          personaPayload.put("tipo", "HUMANA");
+          personaPayload.put("nombre", firstName);
+          personaPayload.put("apellido", lastName);
+          personaPayload.put("edad", 30);
+          personaPayload.put("email", mailClean);
+          personaPayload.put(
+              "contacto",
+              Map.of("correoElectronico", mailClean, "medioPredeterminado", "CORREO"));
+          donacionesGateway.crearPersona(personaPayload);
+        } catch (Exception ignored) {
+        }
+      }
       establecerSesionSegura(tokenResponse.accessToken(), request, response);
       String rol = tokenResponse.user().rol();
       return "redirect:/app/" + rol.toLowerCase();
     } catch (Exception e) {
       log.warn("Fallo al registrar usuario {}: {}", username, e.getMessage());
-      redirectAttributes.addFlashAttribute(
-          "registerError", "No se pudo crear la cuenta: " + e.getMessage());
+      String rawMsg = e.getMessage();
+      String friendlyMsg =
+          esMensajeTecnico(rawMsg)
+              ? "Algo ha salido mal, intentalo de nuevo en unos minutos..."
+              : "No se pudo crear la cuenta: " + rawMsg;
+      redirectAttributes.addFlashAttribute("registerError", friendlyMsg);
       return "redirect:/registro";
     }
   }
@@ -562,6 +906,37 @@ public class PublicController {
   public ResponseEntity<?> registrarSolicitudOng(@RequestBody Map<String, String> body) {
     try {
       var solicitud = solicitudOngService.registrarSolicitud(body);
+      if (donacionesGateway != null) {
+        try {
+          donacionesGateway.registrarSolicitudOng(body);
+        } catch (Exception ignored) {
+        }
+      }
+      if (authGateway != null) {
+        String email = body.getOrDefault("email", "").trim();
+        String nombre =
+            body.getOrDefault("nombreOng", body.getOrDefault("nombreOrganizacion", "Organización"))
+                .trim();
+        if (!email.isEmpty()) {
+          String username =
+              body.getOrDefault("username", email.split("@")[0].replaceAll("[^a-zA-Z0-9_.-]", ""))
+                  .trim();
+          String password = body.get("password");
+          if (password == null || password.isBlank()) {
+            password = "DonaTrack!" + UUID.randomUUID().toString().substring(0, 8);
+          }
+          try {
+            authGateway.registrar(
+                Map.of(
+                    "nombre", nombre.isEmpty() ? "Organización" : nombre,
+                    "username", username.isEmpty() ? email : username,
+                    "email", email,
+                    "password", password,
+                    "rol", "BENEFICIARIA_PENDIENTE"));
+          } catch (Exception ignored) {
+          }
+        }
+      }
       return ResponseEntity.ok(
           Map.of(
               "ok",
@@ -571,8 +946,29 @@ public class PublicController {
               "id",
               solicitud.id()));
     } catch (Exception e) {
-      return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+      String rawMsg = e.getMessage();
+      String errorMsg =
+          esMensajeTecnico(rawMsg)
+              ? "Algo ha salido mal, intentalo de nuevo en unos minutos..."
+              : rawMsg;
+      return ResponseEntity.badRequest().body(Map.of("error", errorMsg));
     }
+  }
+
+  private boolean esMensajeTecnico(String msg) {
+    if (msg == null || msg.isBlank()) {
+      return true;
+    }
+    String lower = msg.toLowerCase();
+    return lower.contains("http://")
+        || lower.contains("https://")
+        || lower.contains("500")
+        || lower.contains("exception")
+        || lower.contains("connection")
+        || lower.contains("timeout")
+        || lower.contains("restclient")
+        || lower.contains("sql")
+        || lower.contains("{");
   }
 
   @GetMapping("/oauth2/authorization/{provider}")
@@ -583,8 +979,8 @@ public class PublicController {
       HttpServletResponse response,
       RedirectAttributes redirectAttributes) {
     try {
-      if (!mock && authUrl != null && !authUrl.isBlank()) {
-        return "redirect:" + authUrl + "/oauth2/authorization/" + provider.toLowerCase();
+      if (!mock && authPublicUrl != null && !authPublicUrl.isBlank()) {
+        return "redirect:" + authPublicUrl + "/oauth2/authorization/" + provider.toLowerCase();
       }
       String code = authGateway.obtenerCodigoSocial(provider);
       if (code != null && !code.isBlank()) {
@@ -609,9 +1005,18 @@ public class PublicController {
       RedirectAttributes redirectAttributes) {
     try {
       TokenResponse tokenResponse = authGateway.exchangeToken(code);
+      String rol =
+          tokenResponse != null && tokenResponse.user() != null && tokenResponse.user().rol() != null
+              ? tokenResponse.user().rol()
+              : "DONANTE";
+      if ("BENEFICIARIA_PENDIENTE".equalsIgnoreCase(rol)) {
+        redirectAttributes.addFlashAttribute(
+            "loginError",
+            "Tu cuenta de organización aún está pendiente de validación por un administrador. Te notificaremos cuando sea aprobada para que puedas ingresar.");
+        return "redirect:/login";
+      }
       establecerSesionSegura(tokenResponse.accessToken(), request, response);
 
-      String rol = tokenResponse.user().rol();
       return "redirect:/app/" + rol.toLowerCase();
     } catch (Exception e) {
       log.error("Error en intercambio de código SSO: {}", e.getMessage());
@@ -621,42 +1026,301 @@ public class PublicController {
     }
   }
 
+  private Map<String, String> extraerContextoUsuario(
+      org.springframework.security.core.Authentication authentication, HttpServletRequest request) {
+    Jwt verifiedJwt = extraerJwtVerificado(authentication, request);
+    String verifiedUserId = null;
+    String verifiedEmail = null;
+    if (verifiedJwt != null) {
+      String personaId = verifiedJwt.getClaimAsString("personaId");
+      verifiedUserId =
+          (personaId != null && !personaId.isBlank()) ? personaId.trim() : verifiedJwt.getSubject();
+      String emailClaim = verifiedJwt.getClaimAsString("email");
+      if (emailClaim != null && !emailClaim.isBlank()) {
+        verifiedEmail = emailClaim.trim();
+      }
+    }
+    Map<String, String> ctx = new HashMap<>();
+    ctx.put("verifiedUserId", verifiedUserId);
+    ctx.put("verifiedEmail", verifiedEmail);
+    return ctx;
+  }
+
+  @GetMapping("/api/public/chatbot/context")
+  @ResponseBody
+  public ResponseEntity<Map<String, Object>> chatbotContext(
+      org.springframework.security.core.Authentication authentication, HttpServletRequest request) {
+    Map<String, String> ctx = extraerContextoUsuario(authentication, request);
+    Map<String, Object> out = new HashMap<>();
+    out.put("verifiedUserId", ctx.get("verifiedUserId") != null ? ctx.get("verifiedUserId") : "");
+    out.put("verifiedEmail", ctx.get("verifiedEmail") != null ? ctx.get("verifiedEmail") : "");
+    out.put("authenticated", ctx.get("verifiedUserId") != null);
+    return ResponseEntity.ok(out);
+  }
+
   @PostMapping("/api/public/chatbot")
   @ResponseBody
   public ResponseEntity<Map<String, Object>> proxyChatbot(
-      @RequestBody Map<String, Object> payload) {
-    try {
-      java.net.http.HttpClient httpClient =
-          java.net.http.HttpClient.newBuilder()
-              .connectTimeout(java.time.Duration.ofSeconds(2))
-              .build();
-      org.springframework.http.client.JdkClientHttpRequestFactory requestFactory =
-          new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
-      requestFactory.setReadTimeout(java.time.Duration.ofSeconds(3));
-
-      org.springframework.web.client.RestClient restClient =
-          org.springframework.web.client.RestClient.builder()
-              .baseUrl(n8nUrl)
-              .requestFactory(requestFactory)
-              .build();
-      Map<String, Object> resp =
-          restClient
-              .post()
-              .uri("/webhook/chatbot")
-              .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-              .body(payload)
-              .retrieve()
-              .body(
-                  new org.springframework.core.ParameterizedTypeReference<
-                      Map<String, Object>>() {});
-      return ResponseEntity.ok(resp != null ? resp : Map.of("respuesta", "Mensaje procesado."));
-    } catch (Exception e) {
-      log.warn("No se pudo conectar con el servicio de chatbot n8n: {}", e.getMessage());
-      return ResponseEntity.ok(
-          Map.of(
-              "respuesta",
-              "Hola! En este momento nuestro asistente virtual está descansando. Podés consultar nuestras secciones de ayuda o escribirnos directamente."));
+      @RequestBody(required = false) Map<String, Object> payload,
+      org.springframework.security.core.Authentication authentication,
+      HttpServletRequest request) {
+    String mensaje = "";
+    if (payload != null) {
+      Object msgObj = payload.get("message") != null ? payload.get("message") : payload.get("mensaje");
+      if (msgObj != null) {
+        mensaje = msgObj.toString().trim();
+        if (mensaje.length() > 2000) {
+          mensaje = mensaje.substring(0, 2000);
+        }
+      }
     }
+
+    String sessionId = resolverSessionIdChat(payload, request);
+    String action = null;
+    if (payload != null && payload.get("action") != null) {
+      String rawAction = payload.get("action").toString().trim();
+      if ("HANDOFF_AGENT".equalsIgnoreCase(rawAction)) {
+        action = "HANDOFF_AGENT";
+      }
+    }
+
+    Map<String, String> ctx = extraerContextoUsuario(authentication, request);
+
+    String userRole = resolverRolAutenticado(authentication);
+    String currentPath = "";
+    if (payload != null && payload.get("currentPath") != null) {
+      String rawPath = payload.get("currentPath").toString().trim();
+      if (rawPath.startsWith("/") && !rawPath.startsWith("//") && rawPath.length() <= 160) {
+        currentPath = rawPath;
+      }
+    }
+
+    Map<String, Object> n8nPayload = new HashMap<>();
+    n8nPayload.put("message", mensaje);
+    n8nPayload.put("mensaje", mensaje);
+    n8nPayload.put("sessionId", sessionId);
+    n8nPayload.put("verifiedUserId", ctx.get("verifiedUserId"));
+    n8nPayload.put("verifiedEmail", ctx.get("verifiedEmail"));
+    n8nPayload.put("userRole", userRole);
+    n8nPayload.put("currentPath", currentPath);
+    n8nPayload.put("action", action);
+
+    try {
+      Map<String, Object> resp = invocarWebhookChatbotN8n(n8nPayload);
+      return ResponseEntity.ok(normalizarRespuestaChatbot(resp));
+    } catch (Exception e) {
+      log.warn("No se pudo conectar con el servicio de chatbot n8n ({}): {}", n8nUrl, e.getMessage());
+      String fallback =
+          "¡Hola! En este momento nuestro asistente virtual está descansando. Podés consultar nuestras secciones de ayuda o escribirnos directamente.";
+      Map<String, Object> out = new HashMap<>();
+      out.put("mode", "bot");
+      out.put("chunks", List.of(fallback));
+      out.put("respuesta", fallback);
+      return ResponseEntity.ok(out);
+    }
+  }
+
+  protected Map<String, Object> invocarWebhookChatbotN8n(Map<String, Object> n8nPayload) {
+    org.springframework.http.client.SimpleClientHttpRequestFactory requestFactory =
+        new org.springframework.http.client.SimpleClientHttpRequestFactory();
+    requestFactory.setConnectTimeout(java.time.Duration.ofSeconds(3));
+    requestFactory.setReadTimeout(java.time.Duration.ofSeconds(25));
+
+    org.springframework.web.client.RestClient restClient =
+        org.springframework.web.client.RestClient.builder()
+            .baseUrl(n8nUrl)
+            .requestFactory(requestFactory)
+            .build();
+    return restClient
+        .post()
+        .uri("/webhook/chatbot")
+        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+        .header("x-internal-api-key", internalApiKey != null ? internalApiKey : "")
+        .body(n8nPayload)
+        .retrieve()
+        .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {});
+  }
+
+  private String resolverSessionIdChat(Map<String, Object> payload, HttpServletRequest request) {
+    if (payload != null && payload.get("sessionId") != null) {
+      String clean = payload.get("sessionId").toString().replaceAll("[^a-zA-Z0-9_-]", "");
+      if (!clean.isBlank()) {
+        return clean.length() > 128 ? clean.substring(0, 128) : clean;
+      }
+    }
+    return request != null ? request.getSession(true).getId() : UUID.randomUUID().toString();
+  }
+
+  private Jwt extraerJwtVerificado(
+      org.springframework.security.core.Authentication auth, HttpServletRequest request) {
+    Jwt jwt = jwtDesdeAuth(auth);
+    if (jwt != null) {
+      return jwt;
+    }
+    if (request != null && request.getUserPrincipal() instanceof org.springframework.security.core.Authentication principalAuth) {
+      jwt = jwtDesdeAuth(principalAuth);
+      if (jwt != null) {
+        return jwt;
+      }
+    }
+    jwt = jwtDesdeAuth(SecurityContextHolder.getContext().getAuthentication());
+    if (jwt != null) {
+      return jwt;
+    }
+    if (request != null && jwtDecoder != null) {
+      String authHeader = request.getHeader("Authorization");
+      if (authHeader != null && authHeader.startsWith("Bearer ")) {
+        String token = authHeader.substring(7).trim();
+        if (!token.isEmpty()) {
+          try {
+            return jwtDecoder.decode(token);
+          } catch (Exception e) {
+            log.debug("Token Bearer inválido en /api/public/chatbot: {}", e.getMessage());
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  private Jwt jwtDesdeAuth(org.springframework.security.core.Authentication auth) {
+    if (auth == null || !auth.isAuthenticated()) {
+      return null;
+    }
+    if (auth instanceof JwtAuthenticationToken jwtAuth) {
+      return jwtAuth.getToken();
+    }
+    if (auth.getPrincipal() instanceof Jwt jwt) {
+      return jwt;
+    }
+    return null;
+  }
+
+  private Map<String, Object> normalizarRespuestaChatbot(Map<String, Object> resp) {
+    Map<String, Object> out = new HashMap<>();
+    if (resp == null) {
+      String msg = "Mensaje procesado.";
+      out.put("mode", "bot");
+      out.put("chunks", List.of(msg));
+      out.put("respuesta", msg);
+      return out;
+    }
+
+    String mode =
+        resp.get("mode") != null && "agent".equalsIgnoreCase(resp.get("mode").toString().trim())
+            ? "agent"
+            : "bot";
+    out.put("mode", mode);
+
+    List<String> chunks = new ArrayList<>();
+    if (resp.get("chunks") instanceof java.util.Collection<?> rawChunks) {
+      for (Object c : rawChunks) {
+        String cleaned = limpiarHtmlCrudo(c != null ? c.toString() : "");
+        if (!cleaned.isBlank()) {
+          chunks.add(cleaned);
+        }
+      }
+    }
+    if (chunks.isEmpty() && resp.get("respuesta") != null) {
+      String cleaned = limpiarHtmlCrudo(resp.get("respuesta").toString());
+      for (String part : cleaned.split("\\n{2,}")) {
+        if (!part.isBlank()) {
+          chunks.add(part.trim());
+        }
+      }
+    }
+    if (chunks.isEmpty()) {
+      chunks.add("Recibimos tu consulta. En breve te responderemos.");
+    }
+
+    out.put("chunks", chunks);
+    out.put("respuesta", String.join("\n\n", chunks));
+
+    if (resp.get("agentName") != null && !resp.get("agentName").toString().isBlank()) {
+      out.put("agentName", limpiarHtmlCrudo(resp.get("agentName").toString()));
+    }
+    if (resp.get("suggestedAction") instanceof Map<?, ?> sa && sa.get("type") != null) {
+      Map<String, String> actionMap = new HashMap<>();
+      actionMap.put("type", sa.get("type").toString().trim());
+      if (sa.get("label") != null) {
+        actionMap.put("label", limpiarHtmlCrudo(sa.get("label").toString()));
+      }
+      out.put("suggestedAction", actionMap);
+    }
+    if (resp.get("clientAction") instanceof Map<?, ?> ca && ca.get("type") != null) {
+      String caType = ca.get("type").toString().trim().toUpperCase();
+      if ("NAVIGATE".equals(caType) || "AUTOFILL".equals(caType)) {
+        Map<String, Object> safeCa = new HashMap<>();
+        safeCa.put("type", caType);
+        if (ca.get("label") != null) {
+          safeCa.put("label", limpiarHtmlCrudo(ca.get("label").toString()));
+        }
+        if (ca.get("url") != null) {
+          String rawUrl = ca.get("url").toString().trim();
+          if (rawUrl.startsWith("/app/") && !rawUrl.startsWith("//") && !rawUrl.contains("\n") && !rawUrl.contains("\r")) {
+            safeCa.put("url", rawUrl);
+          }
+        }
+        if (ca.get("fields") instanceof Map<?, ?> rawFields) {
+          Map<String, Object> safeFields = new HashMap<>();
+          for (Map.Entry<?, ?> entry : rawFields.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+              String k = entry.getKey().toString().replaceAll("[^a-zA-Z0-9_]", "");
+              if (!k.isBlank()) {
+                safeFields.put(k, limpiarHtmlCrudo(entry.getValue().toString()));
+              }
+            }
+          }
+          if (!safeFields.isEmpty()) {
+            safeCa.put("fields", safeFields);
+          }
+        }
+        if (safeCa.containsKey("url") || safeCa.containsKey("fields")) {
+          out.put("clientAction", safeCa);
+        }
+      }
+    }
+    return out;
+  }
+
+  private String resolverRolAutenticado(org.springframework.security.core.Authentication auth) {
+    org.springframework.security.core.Authentication effective =
+        auth != null ? auth : SecurityContextHolder.getContext().getAuthentication();
+    if (effective == null || !effective.isAuthenticated() || effective.getAuthorities() == null) {
+      return "ANON";
+    }
+    boolean isBenef = false;
+    boolean isDonante = false;
+    for (var ga : effective.getAuthorities()) {
+      String a = ga != null ? ga.getAuthority() : "";
+      if ("ROLE_ADMIN".equals(a)) return "ADMIN";
+      if ("ROLE_BENEFICIARIA".equals(a)) isBenef = true;
+      if ("ROLE_DONANTE".equals(a)) isDonante = true;
+    }
+    if (isBenef) return "BENEFICIARIA";
+    if (isDonante) return "DONANTE";
+    return "ANON";
+  }
+
+  public static String limpiarHtmlCrudo(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return "";
+    }
+    String s = raw;
+    s = s.replaceAll("(?i)<br\\s*/?>", "\n");
+    s = s.replaceAll("(?i)</(p|div|h[1-6]|li|tr)>", "\n");
+    s = s.replaceAll("(?i)<li[^>]*>", "- ");
+    s = s.replaceAll("<[^>]+>", "");
+    s =
+        s.replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'");
+    s = s.replaceAll("[ \\t]+\\n", "\n");
+    s = s.replaceAll("\\n{3,}", "\n\n");
+    return s.trim();
   }
 
   private void establecerSesionSegura(

@@ -4,8 +4,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+  <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}" />
   <title>DonaTrack · Iniciar Sesión</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}" />
+
+  <script>
+    (function () {
+      var saved = localStorage.getItem('dt-theme');
+      if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,7 +132,8 @@
 
     .btn-salesforce {
       width: 100%;
-      padding: 11px 16px;
+      min-height: 48px;
+      padding: 12px 16px;
       background-color: #0176d3;
       border: 1px solid #0176d3;
       border-radius: 4px;
@@ -173,7 +187,8 @@
       justify-content: center;
       gap: 10px;
       width: 100%;
-      padding: 9px 14px;
+      min-height: 48px;
+      padding: 10px 14px;
       background: #ffffff;
       border: 1px solid #c9c7c5;
       border-radius: 4px;
@@ -187,43 +202,6 @@
     .btn-sso:hover {
       background-color: #f4f6f9;
       border-color: #b0adab;
-    }
-
-    .demo-badges {
-      margin-top: 24px;
-      padding: 12px;
-      background: #eaf5fe;
-      border: 1px solid #cbe5fb;
-      border-radius: 6px;
-      text-align: left;
-      font-size: 0.775rem;
-      color: #032d60;
-      line-height: 1.5;
-    }
-
-    .demo-badges strong {
-      display: block;
-      margin-bottom: 4px;
-      color: #014486;
-    }
-
-    .demo-chip {
-      display: inline-block;
-      background: #ffffff;
-      border: 1px solid #b8daf8;
-      border-radius: 4px;
-      padding: 2px 7px;
-      margin: 2px 2px 2px 0;
-      cursor: pointer;
-      font-family: monospace;
-      font-size: 0.75rem;
-      transition: background-color 0.1s ease;
-    }
-
-    .demo-chip:hover {
-      background: #0176d3;
-      color: #ffffff;
-      border-color: #0176d3;
     }
 
     .login-footer {
@@ -337,6 +315,156 @@
       margin-top: 30px;
     }
 
+    /* Selector de Tema Día/Noche en Login */
+    .login-theme-toggle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #1f2937;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .login-theme-toggle:hover {
+      background: #f3f4f6;
+      border-color: #9ca3af;
+      transform: scale(1.05);
+    }
+
+    .login-theme-toggle .sun-icon {
+      display: none;
+    }
+
+    .login-theme-toggle .moon-icon {
+      display: block;
+    }
+
+    /* ==================== MODO OSCURO (DATA-THEME="DARK") ==================== */
+    [data-theme="dark"] body {
+      background-color: #0b1329;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .login-col-left {
+      background: #0f172a;
+    }
+
+    [data-theme="dark"] .login-card {
+      background: #1e293b;
+      border-color: #334155;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="dark"] .login-logo span {
+      color: #93c5fd !important;
+    }
+
+    [data-theme="dark"] .login-title {
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .form-label {
+      color: #cbd5e1;
+    }
+
+    [data-theme="dark"] .form-input {
+      background: #0f172a;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .form-input:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+    }
+
+    [data-theme="dark"] .form-checkbox-row {
+      color: #cbd5e1;
+    }
+
+    [data-theme="dark"] .form-checkbox-row a {
+      color: #60a5fa !important;
+    }
+
+    [data-theme="dark"] .divider::before {
+      background: #334155;
+    }
+
+    [data-theme="dark"] .divider span {
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    [data-theme="dark"] .btn-sso {
+      background: #0f172a;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .btn-sso:hover {
+      background: #1e293b;
+      border-color: #475569;
+    }
+
+    [data-theme="dark"] .btn-sso svg {
+      fill: #f8fafc;
+    }
+
+    [data-theme="dark"] .demo-badges {
+      background: #0f243a;
+      border-color: #1e3a5f;
+      color: #93c5fd;
+    }
+
+    [data-theme="dark"] .demo-badges strong {
+      color: #60a5fa;
+    }
+
+    [data-theme="dark"] .demo-chip {
+      background: #1e293b;
+      border-color: #3b82f6;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .demo-chip:hover {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    [data-theme="dark"] .login-footer {
+      color: #94a3b8;
+    }
+
+    [data-theme="dark"] .login-footer a {
+      color: #60a5fa !important;
+    }
+
+    [data-theme="dark"] .login-theme-toggle {
+      background: #1e293b;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .login-theme-toggle:hover {
+      background: #334155;
+      border-color: #64748b;
+    }
+
+    [data-theme="dark"] .login-theme-toggle .sun-icon {
+      display: block;
+    }
+
+    [data-theme="dark"] .login-theme-toggle .moon-icon {
+      display: none;
+    }
+
     @media (max-width: 900px) {
       .login-wrapper {
         flex-direction: column;
@@ -363,6 +491,31 @@
 
     <!-- ==================== COLUMNA IZQUIERDA: LOGIN SALESFORCE STYLE ==================== -->
     <div class="login-col-left">
+
+      <!-- Barra Superior con Botón de Modo Día/Noche -->
+      <div style="width: 100%; max-width: 410px; display: flex; justify-content: flex-end; margin-bottom: 12px;">
+        <button id="theme-toggle" class="login-theme-toggle" type="button"
+                aria-label="Cambiar tema claro u oscuro" aria-pressed="false"
+                title="Cambiar entre modo día y noche">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+
       <div class="login-card">
 
         <!-- Logo DonaTrack Package -->
@@ -386,12 +539,21 @@
           <span th:text="${logoutMessage}">Sesión cerrada exitosamente.</span>
         </div>
 
+        <div th:if="${registerSuccess != null}"
+          style="background-color: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 0.8125rem; text-align: left;">
+          <span th:text="${registerSuccess}">Solicitud registrada con éxito.</span>
+        </div>
+
         <!-- Formulario de Acceso -->
         <form th:action="@{/login}" method="post" id="loginForm">
+          <input type="hidden" name="campana" th:if="${campana != null}" th:value="${campana}" />
+          <input type="hidden" name="section" th:if="${section != null}" th:value="${section}" />
+
           <div class="form-group">
             <label class="form-label" for="username">Usuario o Correo Electrónico</label>
             <input class="form-input" type="text" id="username" name="username" required autocomplete="username"
-              placeholder="Ej: admin, donante, beneficiaria" />
+              autocorrect="off" autocapitalize="none" spellcheck="false"
+              placeholder="Usuario o correo electrónico" />
           </div>
 
           <div class="form-group">
@@ -402,12 +564,17 @@
 
           <div class="form-checkbox-row">
             <label>
-              <input type="checkbox" name="remember" checked />
+              <input type="checkbox" id="remember-user" name="remember" checked />
               Recordar usuario
             </label>
-            <a href="#" style="color: #0176d3; text-decoration: none;"
-              onclick="alert('Contactá al administrador de DonaTrack para recuperar tu clave.'); return false;">¿Olvidaste
-              tu contraseña?</a>
+            <button type="button" id="btn-forgot-pwd"
+              style="background: none; border: none; padding: 0; color: #0176d3; font: inherit; cursor: pointer; text-decoration: underline;"
+              aria-expanded="false" aria-controls="forgot-pwd-help">¿Olvidaste tu contraseña?</button>
+          </div>
+
+          <div id="forgot-pwd-help" role="status" hidden
+               style="background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; font-size: 0.8rem; text-align: left; line-height: 1.45;">
+            Para restablecer tu clave, escribinos a <a href="mailto:hola@donatrack.org" style="color: #014486; font-weight: 700;">hola@donatrack.org</a> o pedí un reseteo temporal a un administrador desde el panel de usuarios.
           </div>
 
           <button type="submit" class="btn-salesforce">
@@ -421,7 +588,7 @@
 
         <!-- Social SSO -->
         <div class="sso-group">
-          <a th:href="@{/oauth2/authorization/google}" class="btn-sso">
+          <a th:href="@{/oauth2/authorization/google(mock=true)}" class="btn-sso" id="btn-sso-google">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4"
                 d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3h3.86c2.26-2.09 3.68-5.17 3.68-9.09z" />
@@ -432,31 +599,24 @@
               <path fill="#EA4335"
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.62l4 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
             </svg>
-            Google Workspace
+            Continuar con Google
           </a>
 
-          <a th:href="@{/oauth2/authorization/github}" class="btn-sso">
+          <a th:href="@{/oauth2/authorization/github(mock=true)}" class="btn-sso" id="btn-sso-github">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#24292e" aria-hidden="true">
               <path
                 d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
             </svg>
-            GitHub Enterprise
+            Continuar con GitHub
           </a>
         </div>
 
-        <!-- Credenciales Demo Interactivas -->
-        <div class="demo-badges">
-          <strong>Acceso Rápido para Evaluación:</strong>
-          <span class="demo-chip" onclick="fillCreds('admin', 'admin')">🔑 Admin</span>
-          <span class="demo-chip" onclick="fillCreds('donante', 'donante')">🎁 Donante</span>
-          <span class="demo-chip" onclick="fillCreds('beneficiaria', 'beneficiaria')">🏢 Beneficiaria</span>
-        </div>
 
         <!-- Acceso a Registro -->
         <div
           style="margin-top: 18px; font-size: 0.85rem; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 14px;">
           ¿No tenés una cuenta?
-          <a th:href="@{/registro}" style="color: #0176d3; font-weight: 700; text-decoration: none;">Registrate
+          <a th:href="@{/registro}" style="color: #014486; font-weight: 700; text-decoration: none;">Registrate
             gratis</a>
         </div>
 
@@ -498,15 +658,15 @@
             <div class="insight-label">Flota activa con cálculo de cubicaje</div>
           </div>
           <div class="insight-card">
-            <div class="insight-number">4 ONGs</div>
+            <div class="insight-number">+128 ONGs</div>
             <div class="insight-label">Comedores y fundaciones asistidas</div>
           </div>
         </div>
       </div>
 
       <div class="banner-footer">
-        <span>DonaTrack v2.0 · Entrega 6</span>
-        <span>Salesforce Lightning Design System Inspired</span>
+        <span>DonaTrack · Logística Solidaria</span>
+        <span>Transparencia y Trazabilidad Comunitaria</span>
       </div>
     </div>
 
@@ -517,6 +677,55 @@
       document.getElementById('username').value = u;
       document.getElementById('password').value = p;
     }
+
+    (function () {
+      var usernameInput = document.getElementById('username');
+      var rememberChk = document.getElementById('remember-user');
+      var loginForm = document.getElementById('loginForm');
+      if (usernameInput && rememberChk) {
+        try {
+          var savedUser = localStorage.getItem('dt-remembered-user');
+          if (savedUser && !usernameInput.value) {
+            usernameInput.value = savedUser;
+            rememberChk.checked = true;
+          }
+        } catch (e) {}
+        if (loginForm) {
+          loginForm.addEventListener('submit', function () {
+            try {
+              if (rememberChk.checked && usernameInput.value.trim()) {
+                localStorage.setItem('dt-remembered-user', usernameInput.value.trim());
+              } else {
+                localStorage.removeItem('dt-remembered-user');
+              }
+            } catch (e) {}
+          });
+        }
+      }
+
+      var forgotBtn = document.getElementById('btn-forgot-pwd');
+      var forgotBox = document.getElementById('forgot-pwd-help');
+      if (forgotBtn && forgotBox) {
+        forgotBtn.addEventListener('click', function () {
+          var open = forgotBox.hidden;
+          forgotBox.hidden = !open;
+          forgotBtn.setAttribute('aria-expanded', String(open));
+        });
+      }
+
+      var themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        var isDarkInit = document.documentElement.getAttribute('data-theme') === 'dark';
+        themeBtn.setAttribute('aria-pressed', String(isDarkInit));
+        themeBtn.addEventListener('click', function () {
+          var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          var next = isDark ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('dt-theme', next);
+          themeBtn.setAttribute('aria-pressed', String(!isDark));
+        });
+      }
+    })();
   </script>
 </body>
 

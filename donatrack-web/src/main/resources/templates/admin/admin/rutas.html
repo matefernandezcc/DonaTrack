@@ -12,15 +12,22 @@
   <!-- Contenido principal -->
   <div id="main-content-slot">
 
+    <!-- Guía Rápida de Rutas -->
+    <div class="dt-guide-strip slds-m-bottom_medium" style="font-size: 0.84rem;">
+      <strong>Operación logística en 2 pasos:</strong>
+      <strong>1.</strong> Cuando hay donaciones asignadas en cola, presioná <strong>Planificar Rutas Pendientes</strong> para armar el recorrido con camión y chofer.
+      <strong>2.</strong> Presioná <strong>Iniciar Ruta</strong> para activar el seguimiento en vivo en los portales de donantes y organizaciones.
+    </div>
+
     <!-- SLDS BLUEPRINT: CARD CONTAINER -->
     <article class="slds-card">
       
       <div class="slds-card__header slds-grid">
         <header class="slds-media slds-media_center slds-has-flexi-truncate">
           <div class="slds-media__figure">
-            <span class="slds-icon_container slds-icon-standard-routing-offline" title="Rutas">
-              <svg class="slds-icon slds-icon_small" aria-hidden="true">
-                <use th:href="@{/assets/slds-icons/standard-sprite/svg/symbols.svg#routing_offline}"></use>
+            <span class="slds-icon_container slds-icon-utility-routing-offline" style="background: #014486; border-radius: 6px; padding: 6px;" title="Rutas">
+              <svg class="slds-icon slds-icon_small" aria-hidden="true" style="fill: #ffffff;">
+                <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#routing_offline}"></use>
               </svg>
             </span>
           </div>
@@ -29,14 +36,49 @@
               <span class="slds-text-heading_small">Rutas Planificadas y en Tránsito</span>
             </h2>
           </div>
-          <div class="slds-no-flex">
+          <div class="slds-no-flex" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <form th:action="@{/app/admin/rutas/planificar}" method="post" style="display: inline; margin: 0;">
+              <button type="submit"
+                      th:class="${totalPendientes != null and totalPendientes > 0} ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral'"
+                      th:attr="aria-disabled=${totalPendientes == null or totalPendientes == 0 ? 'true' : null}"
+                      onclick="if (this.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return false; }"
+                      interestfor="tip-planificar-rutas" aria-describedby="tip-planificar-rutas">
+                Planificar Rutas Pendientes
+                <span th:if="${totalPendientes != null and totalPendientes > 0}"
+                      class="slds-badge slds-badge_lightest slds-m-left_xx-small"
+                      style="font-size: 0.72rem; color: #014486;"
+                      th:text="${totalPendientes}">1</span>
+              </button>
+              <div id="tip-planificar-rutas" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+                <div class="slds-popover__body"
+                     th:text="${totalPendientes != null and totalPendientes > 0} ? 'Agrupa las donaciones asignadas en cola y genera recorridos con camión y chofer disponibles.' : 'No hay donaciones en cola para planificar. Primero asigná lotes desde Matchmaking.'">
+                  No hay donaciones en cola para planificar. Primero asigná lotes desde Matchmaking.
+                </div>
+              </div>
+            </form>
             <a th:href="@{/app/admin/matchmaking}" class="slds-button slds-button_neutral">
               <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
-                <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#refresh}"></use>
+                <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#list}"></use>
               </svg>Ver Asignaciones
             </a>
           </div>
         </header>
+      </div>
+
+      <!-- Banner informativo cuando existen donaciones en cola de planificación -->
+      <div th:if="${totalPendientes != null and totalPendientes > 0}" class="slds-p-horizontal_medium slds-p-top_small">
+        <div class="slds-notify slds-notify_alert" role="status"
+             style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; border-radius: 6px; text-align: left; justify-content: flex-start; padding: 10px 14px;">
+          <span style="font-size: 0.85rem; line-height: 1.4;">
+            <strong>Cola de Planificación:</strong> Hay <strong th:text="${totalPendientes}">1</strong> donación(es) asignada(s) esperando generación de ruta.
+            <span th:if="${totalCamiones == 0 or totalChoferes == 0}">
+              Registrá al menos <strong>1 camión</strong> y <strong>1 chofer</strong> para generar las rutas automáticamente.
+            </span>
+            <span th:if="${totalCamiones > 0 and totalChoferes > 0}">
+              Hacé clic en <strong>Planificar Rutas Pendientes</strong> para asignarles móvil y chofer ahora.
+            </span>
+          </span>
+        </div>
       </div>
 
       <!-- Card Body: SLDS DATA TABLE BLUEPRINT -->
@@ -69,45 +111,62 @@
               <tr class="slds-hint-parent" th:each="ruta : ${rutas}">
                 <th scope="row" data-label="Código">
                   <div class="slds-truncate">
-                    <strong style="color: #0176d3;" th:text="${ruta.id != null ? (ruta.id.toString().length() >= 8 ? #strings.substring(ruta.id.toString(), 0, 8) : ruta.id) : 'Ruta'}">R-001</strong>
+                    <strong class="dt-highlight-code" th:text="${ruta['id'] != null ? (ruta['id'].toString().length() >= 8 ? #strings.substring(ruta['id'].toString(), 0, 8) : ruta['id']) : 'Ruta'}">R-001</strong>
                   </div>
                 </th>
                 <td data-label="Fecha Operativa">
-                  <div class="slds-truncate" th:text="${ruta.fechaOperativa != null ? ruta.fechaOperativa : 'Hoy'}">2026-11-06</div>
+                  <div class="slds-truncate" th:text="${ruta['fechaOperativa'] != null ? ruta['fechaOperativa'] : 'Hoy'}">2026-11-06</div>
                 </td>
                 <td data-label="Móvil & Conductor">
                   <div>
-                    <span class="slds-badge slds-badge_lightest" th:text="${ruta.camion != null ? ruta.camion.patente : 'Sin móvil'}">AB123CD</span>
-                    <div class="slds-text-body_small slds-m-top_xx-small" th:text="${ruta.chofer != null ? (ruta.chofer.nombre + ' ' + ruta.chofer.apellido) : 'Chofer no asignado'}">
+                    <span class="slds-badge slds-badge_lightest" th:text="${ruta['camion'] != null and ruta['camion']['patente'] != null ? ruta['camion']['patente'] : 'Sin móvil'}">AB123CD</span>
+                    <div class="slds-text-body_small slds-m-top_xx-small"
+                         th:text="${ruta['chofer'] != null and ruta['chofer']['nombre'] != null ? (ruta['chofer']['nombre'] + (ruta['chofer']['apellido'] != null ? ' ' + ruta['chofer']['apellido'] : '')) : 'Chofer no asignado'}">
                       Juan Pérez
                     </div>
                   </div>
                 </td>
                 <td data-label="Paradas">
-                  <div th:if="${ruta.paradas != null and not #lists.isEmpty(ruta.paradas)}">
-                    <span class="slds-text-body_small" th:text="${#lists.size(ruta.paradas)} + ' paradas programadas'">2 paradas</span>
+                  <div th:if="${ruta['paradas'] != null and not #lists.isEmpty(ruta['paradas'])}">
+                    <span class="slds-text-body_small" th:text="${#lists.size(ruta['paradas'])} + ' paradas programadas'">2 paradas</span>
                     <ul class="slds-list_dotted slds-text-body_small slds-m-top_xx-small" style="max-height: 80px; overflow-y: auto;">
-                      <li th:each="parada : ${ruta.paradas}">
-                        <span th:if="${parada.direccion != null}"
-                              th:text="${parada.direccion.calle + ' ' + parada.direccion.altura + ', ' + parada.direccion.localidad}">
+                      <li th:each="parada : ${ruta['paradas']}">
+                        <span th:if="${parada['direccion'] != null}"
+                              th:with="pCalle=${parada['direccion']['calle'] != null ? parada['direccion']['calle'].toString().trim() : ''},
+                                       pAltRaw=${parada['direccion']['altura'] != null ? (#strings.endsWith(parada['direccion']['altura'].toString(), '.0') ? #strings.substring(parada['direccion']['altura'].toString(), 0, parada['direccion']['altura'].toString().length() - 2) : parada['direccion']['altura'].toString()) : ''},
+                                       pAlt=${(pAltRaw == '0' or (pAltRaw == '3200' and #strings.contains(pCalle, ' '))) ? '' : pAltRaw},
+                                       pLocRaw=${parada['direccion']['localidad'] != null ? parada['direccion']['localidad'].toString().trim() : ''},
+                                       pLoc=${#strings.equalsIgnoreCase(pLocRaw, 'Argentina') ? '' : pLocRaw}"
+                              th:text="${pCalle + (pAlt != '' ? ' ' + pAlt : '') + (pLoc != '' ? ', ' + pLoc : '')}">
                           Av. Corrientes 1234, CABA
                         </span>
-                        <span th:if="${parada.direccion == null}">Parada operativa</span>
+                        <span th:if="${parada['direccion'] == null}">Parada operativa</span>
                       </li>
                     </ul>
                   </div>
-                  <div th:if="${ruta.paradas == null or #lists.isEmpty(ruta.paradas)}" class="slds-text-color_weak slds-text-body_small">
+                  <div th:if="${ruta['paradas'] == null or #lists.isEmpty(ruta['paradas'])}" class="slds-text-color_weak slds-text-body_small">
                     Sin paradas asignadas
                   </div>
                 </td>
-                <td data-label="Estado">
-                  <span th:if="${ruta.estado == 'FINALIZADA' or ruta.estado == 'COMPLETADA'}" class="slds-badge slds-badge_success" th:text="${ruta.estado}">FINALIZADA</span>
-                  <span th:if="${ruta.estado == 'INICIADA' or ruta.estado == 'EN_TRANSITO'}" class="slds-badge slds-badge_inverse" th:text="${ruta.estado}">EN TRÁNSITO</span>
-                  <span th:if="${ruta.estado == 'PLANIFICADA' or ruta.estado == null or (ruta.estado != 'FINALIZADA' and ruta.estado != 'COMPLETADA' and ruta.estado != 'INICIADA' and ruta.estado != 'EN_TRANSITO')}"
-                        class="slds-badge slds-badge_lightest" th:text="${ruta.estado != null ? ruta.estado : 'PLANIFICADA'}">PLANIFICADA</span>
+                <td data-label="Estado"
+                    th:with="est=${ruta['estado'] != null ? ruta['estado'] : (ruta['iniciada'] == true ? 'EN_TRANSITO' : 'PLANIFICADA')}">
+                  <span th:if="${est == 'FINALIZADA' or est == 'COMPLETADA'}" class="slds-badge slds-badge_success">Finalizada</span>
+                  <span th:if="${est == 'INICIADA' or est == 'EN_TRANSITO'}" class="slds-badge slds-badge_inverse">En camino</span>
+                  <span th:if="${est != 'FINALIZADA' and est != 'COMPLETADA' and est != 'INICIADA' and est != 'EN_TRANSITO'}"
+                        class="slds-badge slds-badge_lightest">Programada</span>
                 </td>
-                <td style="text-align: right;">
-                  <span class="slds-text-body_small slds-text-color_weak" th:text="${ruta.distanciaTotalKm != null ? (ruta.distanciaTotalKm + ' km') : ''}"></span>
+                <td style="text-align: right;"
+                    th:with="est=${ruta['estado'] != null ? ruta['estado'] : (ruta['iniciada'] == true ? 'EN_TRANSITO' : 'PLANIFICADA')}">
+                  <form th:if="${est != 'FINALIZADA' and est != 'COMPLETADA' and est != 'INICIADA' and est != 'EN_TRANSITO' and ruta['chofer'] != null and ruta['chofer']['legajo'] != null}"
+                        th:action="@{/app/admin/rutas/{id}/iniciar(id=${ruta['id']})}" method="post" style="display: inline;">
+                    <input type="hidden" name="legajoChofer" th:value="${ruta['chofer']['legajo']}" />
+                    <button type="submit" class="slds-button slds-button_brand slds-button_small"
+                            style="font-size: 0.78rem; padding: 0 10px; min-height: 30px;">
+                      Iniciar Ruta
+                    </button>
+                  </form>
+                  <span th:if="${ruta['distanciaTotalKm'] != null}" class="slds-text-body_small slds-text-color_weak slds-m-left_x-small"
+                        th:text="${ruta['distanciaTotalKm'] + ' km'}"></span>
                 </td>
               </tr>
               <tr th:if="${#lists.isEmpty(rutas)}">
@@ -128,7 +187,7 @@
 
   </div>
 
-  <div id="extra-scripts"></div>
+  <th:block id="extra-scripts"></th:block>
 </body>
 </html>
 

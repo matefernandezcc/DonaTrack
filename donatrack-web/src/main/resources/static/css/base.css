@@ -2,8 +2,21 @@
     box-sizing: border-box;
 }
 
+:root {
+    color-scheme: light dark;
+}
+
 html {
     scroll-behavior: smooth;
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 
 body {
@@ -84,7 +97,7 @@ p {
     position: absolute;
     left: -9999px;
     top: 12px;
-    background: var(--blue);
+    background: var(--btn-blue-bg, #0b4a8f);
     color: #fff;
     padding: 10px 14px;
     border-radius: 8px;

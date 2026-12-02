@@ -6,6 +6,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,6 +17,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 @Configuration
 @EnableWebSecurity
@@ -27,12 +30,43 @@ public class WebSecurityConfig {
 
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-    http.csrf(AbstractHttpConfigurer::disable)
+    http.csrf(
+            csrf ->
+                csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
         .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
+        .headers(
+            headers ->
+                headers
+                    .contentSecurityPolicy(
+                        csp ->
+                            csp.policyDirectives(
+                                "default-src 'self'; "
+                                    + "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdn.c360a.salesforce.com https://*.my.site.com https://*.salesforce.com https://*.salesforce-scrt.com; "
+                                    + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com https://*.my.site.com https://*.salesforce.com; "
+                                    + "img-src 'self' data: blob: https:; "
+                                    + "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://*.my.site.com; "
+                                    + "frame-src 'self' https://*.my.site.com https://*.salesforce.com https://*.salesforce-scrt.com; "
+                                    + "connect-src 'self' https://blobatar.dev https://cdn.c360a.salesforce.com https://*.salesforce.com https://*.my.site.com https://*.salesforce-scrt.com https://*.tile.openstreetmap.org; "
+                                    + "frame-ancestors 'none';"))
+                    .httpStrictTransportSecurity(
+                        hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                    .frameOptions(frame -> frame.deny())
+                    .contentTypeOptions(ct -> {})
+                    .referrerPolicy(
+                        ref ->
+                            ref.policy(
+                                org.springframework.security.web.header.writers
+                                    .ReferrerPolicyHeaderWriter.ReferrerPolicy
+                                    .STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(
                         "/",
+                        "/novedades",
+                        "/novedades/**",
+                        "/privacidad",
+                        "/terminos",
                         "/login",
                         "/registro",
                         "/auth/**",
@@ -46,13 +80,15 @@ public class WebSecurityConfig {
                         "/assets/**",
                         "/favicon.svg",
                         "/healthcheck",
-                        "/actuator/**",
+                        "/actuator/health",
+                        "/actuator/info",
+                        "/actuator/prometheus",
                         "/error")
                     .permitAll()
-                    .requestMatchers("/app/**")
-                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/notificaciones/mis-alertas")
+                    .permitAll()
                     .anyRequest()
-                    .permitAll())
+                    .authenticated())
         .formLogin(AbstractHttpConfigurer::disable)
         .logout(
             logout ->

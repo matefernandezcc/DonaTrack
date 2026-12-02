@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ControllerAdvice
 @Slf4j
@@ -65,23 +66,14 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponse> handleUnreadableMessage(
       HttpMessageNotReadableException ex, HttpServletRequest request) {
 
-    String mensaje = "El cuerpo de la solicitud no es válido.";
-
+    String mensaje = "El cuerpo de la solicitud JSON no es válido o tiene un formato incorrecto.";
     Throwable cause = ex.getCause();
-    if (cause instanceof InvalidTypeIdException typeEx) {
+    if (cause instanceof InvalidTypeIdException) {
       mensaje =
-          String.format(
-              "Falta el campo discriminador de tipo o su valor es inválido. "
-                  + "Para 'Persona' se requiere el campo 'tipo' con valor 'HUMANA' o 'JURIDICA'. "
-                  + "Detalle: %s",
-              typeEx.getOriginalMessage());
-    } else if (cause != null) {
-      String causeMsg = cause.getMessage();
-      if (causeMsg != null && causeMsg.length() > 200) {
-        causeMsg = causeMsg.substring(0, 200) + "...";
-      }
-      mensaje = String.format("Error al parsear el JSON: %s", causeMsg);
+          "Falta el campo discriminador de tipo o su valor es inválido. "
+              + "Para 'Persona' se requiere el campo 'tipo' con valor 'HUMANA' o 'JURIDICA'.";
     }
+    log.warn("Error al parsear JSON en {}: {}", request.getRequestURI(), ex.getMessage());
 
     return buildResponse(HttpStatus.BAD_REQUEST, mensaje, request);
   }
@@ -141,6 +133,13 @@ public class GlobalExceptionHandler {
     return buildResponse(HttpStatus.NOT_FOUND, mensaje, request);
   }
 
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<ErrorResponse> handleNoResourceFound(
+      NoResourceFoundException ex, HttpServletRequest request) {
+    return buildResponse(
+        HttpStatus.NOT_FOUND, "Recurso no encontrado: " + ex.getResourcePath(), request);
+  }
+
   // --- 405 Method Not Allowed ---
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -195,11 +194,10 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ErrorResponse> handleGenericException(
       Exception ex, HttpServletRequest request) {
-    ex.printStackTrace();
     log.error("Error interno no manejado en {}: ", request.getRequestURI(), ex);
     return buildResponse(
         HttpStatus.INTERNAL_SERVER_ERROR,
-        "Error interno del servidor. Revisá los logs para más detalles.",
+        "Algo ha salido mal, intentalo de nuevo en unos minutos...",
         request);
   }
 

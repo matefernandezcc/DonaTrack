@@ -1,6 +1,7 @@
 package com.donatrack.web.gateway;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,6 +48,15 @@ public class DonacionesGateway {
       log.error("Error al consultar beneficiarios: {}", e.getMessage());
       return Collections.emptyList();
     }
+  }
+
+  public Map<String, Object> crearBeneficiario(Map<String, Object> payload) {
+    return donacionesClient
+        .post()
+        .uri("/api/beneficiarios")
+        .body(payload)
+        .retrieve()
+        .body(new ParameterizedTypeReference<Map<String, Object>>() {});
   }
 
   public Map<String, Object> obtenerBeneficiario(UUID beneficiarioId) {
@@ -156,6 +166,30 @@ public class DonacionesGateway {
     }
   }
 
+  public Map<String, Object> obtenerPersona(UUID personaId) {
+    try {
+      Map<String, Object> result =
+          donacionesClient
+              .get()
+              .uri("/api/personas/{id}", personaId)
+              .retrieve()
+              .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+      return result != null ? result : Collections.emptyMap();
+    } catch (Exception e) {
+      log.warn("No se pudo obtener persona {}: {}", personaId, e.getMessage());
+      return Collections.emptyMap();
+    }
+  }
+
+  public Map<String, Object> crearPersona(Map<String, Object> payload) {
+    return donacionesClient
+        .post()
+        .uri("/api/personas")
+        .body(payload)
+        .retrieve()
+        .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+  }
+
   public String importarCsv(MultipartFile file) {
     try {
       MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
@@ -212,10 +246,20 @@ public class DonacionesGateway {
   }
 
   public Map<String, Object> actualizarEstadoSolicitudOng(String id, String estado) {
+    return actualizarEstadoSolicitudOng(id, estado, null);
+  }
+
+  public Map<String, Object> actualizarEstadoSolicitudOng(
+      String id, String estado, UUID beneficiarioId) {
+    Map<String, String> payload = new HashMap<>();
+    payload.put("estado", estado);
+    if (beneficiarioId != null) {
+      payload.put("beneficiarioId", beneficiarioId.toString());
+    }
     return donacionesClient
         .put()
         .uri("/api/solicitudes-ong/{id}/estado", id)
-        .body(Map.of("estado", estado))
+        .body(payload)
         .retrieve()
         .body(new ParameterizedTypeReference<Map<String, Object>>() {});
   }

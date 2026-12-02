@@ -2,13 +2,33 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/layout-admin :: layout(~{::title}, ~{::#page-header-title}, ~{::#main-content-slot}, ~{::#page-scripts})}">
 <head>
-  <title>DonaTrack · Perfil Trailblazer del Donante</title>
+  <title>DonaTrack · Perfil Solidario del Donante</title>
 </head>
 <body>
 
-  <span id="page-header-title">Perfil del Donante · Trailblazer Solidario</span>
+  <span id="page-header-title">Perfil del Donante · Compromiso Solidario</span>
 
   <div id="main-content-slot">
+
+    <style>
+      @keyframes dtTruckPulse {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 0 0 rgba(1, 118, 211, 0.55);
+        }
+        50% {
+          transform: scale(1.1);
+          box-shadow: 0 0 0 10px rgba(1, 118, 211, 0);
+        }
+      }
+      .dt-truck-pulse {
+        animation: dtTruckPulse 1.6s ease-in-out infinite;
+      }
+      .dt-donacion-selected {
+        border: 2px solid #0176d3 !important;
+        box-shadow: 0 0 0 3px rgba(1, 118, 211, 0.14) !important;
+      }
+    </style>
 
     <!-- ==================== HERO PROFILE BANNER (TRAILHEAD STYLE) ==================== -->
     <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; overflow: hidden; border: 1px solid #dddbda; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
@@ -31,7 +51,7 @@
       </div>
 
       <!-- Cuerpo del Perfil -->
-      <div class="slds-card__body slds-card__body_inner slds-p-horizontal_large slds-p-bottom_large" style="position: relative; background: #ffffff;">
+      <div class="slds-card__body slds-card__body_inner slds-p-horizontal_large slds-p-bottom_large dt-profile-header-body" style="position: relative;">
         
         <div class="slds-grid slds-grid_vertical-align-start slds-wrap" style="padding-top: 10px;">
           
@@ -41,7 +61,7 @@
               <div style="position: absolute; inset: -4px; border-radius: 50%; border: 3px solid #0176d3; box-shadow: 0 0 0 2px #f59e0b; pointer-events: none; z-index: 3;"></div>
               
               <!-- Contenedor del Avatar SVG interactivo -->
-              <div id="blobatar-interactive" style="width: 116px; height: 116px; border-radius: 50%; background: #ffffff; border: 4px solid #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.15);">
+              <div id="blobatar-interactive" class="dt-blobatar-container" style="width: 116px; height: 116px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.15);">
                 <!-- SVG embebido con IDs listos para eye-tracking inmediato en cualquier navegador -->
                 <svg id="blobatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="display: block;">
                   <path d="M100 50C100 77.61 77.61 100 50 100C22.39 100 0 77.61 0 50C0 22.39 22.39 0 50 0C77.61 0 100 22.39 100 50Z" fill="#fef08a"/>
@@ -67,17 +87,17 @@
           <!-- Información del Usuario (Texto oscuro nítido con contraste óptimo) -->
           <div class="slds-col slds-p-left_medium slds-m-top_xx-small" style="min-width: 280px; flex: 1;">
             <div class="slds-grid slds-grid_vertical-align-center slds-wrap">
-              <h1 class="slds-text-heading_medium" style="font-weight: 800; color: #080707; margin-right: 12px;"
+              <h2 class="slds-text-heading_medium dt-profile-name" style="font-weight: 800; margin-right: 12px;"
                   th:text="${nombreCompleto != null ? nombreCompleto : nombreUsuario}">
                 María González
-              </h1>
+              </h2>
               <span class="slds-badge slds-badge_lightest" style="color: #014486; font-weight: 700; font-size: 0.74rem;"
                     th:text="${rangoNombre}">
                 Donante Inicial
               </span>
             </div>
 
-            <p class="slds-text-body_regular" style="color: #2e3440; font-weight: 600; margin-top: 4px;"
+            <p class="slds-text-body_regular dt-profile-points" style="font-weight: 600; margin-top: 4px;"
                th:text="${rangoNombre} + ' · ' + ${#numbers.formatInteger(puntosReales, 0, 'POINT')} + ' Puntos Solidarios'">
               Donante Inicial · 0 Puntos Solidarios
             </p>
@@ -88,11 +108,11 @@
               <span th:text="${ubicacion != null ? ubicacion : 'Buenos Aires, Argentina'}">Buenos Aires, Argentina</span> · Entregas Auditadas
             </p>
 
-            <p class="slds-m-top_x-small slds-grid slds-grid_vertical-align-center" style="font-style: italic; color: #4b5563; font-size: 0.88rem; flex-wrap: wrap; gap: 6px;">
+            <p class="slds-m-top_x-small dt-profile-motto slds-grid slds-grid_vertical-align-center" style="font-style: italic; font-size: 0.88rem; flex-wrap: wrap; gap: 6px;">
               <span>&ldquo;<span th:text="${descripcion != null ? descripcion : 'Comprometidos con una logística solidaria eficiente y transparente.'}">Comprometidos con una logística solidaria eficiente y transparente.</span>&rdquo;</span>
               <button type="button" onclick="abrirPerfilModal()" class="slds-button slds-button_icon slds-button_icon-border" title="Editar lema y ubicación"
-                      style="width: 24px; height: 24px; min-width: 24px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1;">
-                <svg class="slds-button__icon slds-button__icon_x-small" aria-hidden="true">
+                      style="width: 34px; height: 34px; min-width: 34px; min-height: 34px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1;">
+                <svg class="slds-button__icon" aria-hidden="true">
                   <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#edit}"></use>
                 </svg>
                 <span class="slds-assistive-text">Editar lema y ubicación</span>
@@ -119,8 +139,8 @@
     </article>
 
     <!-- ==================== NAVEGACIÓN POR PESTAÑAS DEL PORTAL DONANTE ==================== -->
-    <div class="slds-tabs_default slds-m-bottom_large" style="background: #ffffff; border-radius: 8px; border: 1px solid #dddbda; padding: 0 16px;">
-      <ul class="slds-tabs_default__nav" role="tablist" style="border-bottom: none;">
+    <div class="slds-tabs_default slds-m-bottom_large dt-portal-tabs" style="border-radius: 8px; padding: 0 16px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch;">
+      <ul class="slds-tabs_default__nav" role="tablist" style="border-bottom: none; display: flex; flex-wrap: nowrap; min-width: max-content;">
         <li class="slds-tabs_default__item" th:classappend="${tabActiva == null || tabActiva == 'resumen'} ? 'slds-is-active' : ''" role="presentation">
           <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab"
              th:attr="tabindex=${tabActiva == null || tabActiva == 'resumen' ? 0 : -1},aria-selected=${tabActiva == null || tabActiva == 'resumen' ? 'true' : 'false'}"
@@ -140,8 +160,8 @@
             <svg class="slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
               <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#routing_offline}"></use>
             </svg>
-            Seguimiento de Mis Donaciones
-            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.7rem;"
+            Mis Donaciones
+            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.78rem;"
                   th:text="${misDonaciones != null ? misDonaciones.size() : 0}">0</span>
           </a>
         </li>
@@ -153,8 +173,8 @@
             <svg class="slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
               <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#search}"></use>
             </svg>
-            Buscador de ONGs &amp; Necesidades Activas
-            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.7rem;"
+            Necesidades de ONGs
+            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.78rem;"
                   th:text="${causasActivas != null ? causasActivas.size() : 0}">0</span>
           </a>
         </li>
@@ -166,8 +186,8 @@
             <svg class="slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
               <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#company}"></use>
             </svg>
-            Organizaciones y Comedores
-            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.7rem;"
+            Organizaciones
+            <span class="slds-badge slds-badge_lightest" style="margin-left: 4px; font-size: 0.78rem;"
                   th:text="${beneficiarios != null ? beneficiarios.size() : 0}">0</span>
           </a>
         </li>
@@ -181,17 +201,35 @@
       <div class="slds-col slds-size_1-of-1 slds-large-size_8-of-12">
 
         <!-- ==================== PESTAÑA 1: RESUMEN & IMPACTO ==================== -->
-        <div id="tab-panel-resumen" th:style="${tabActiva == null || tabActiva == 'resumen'} ? 'display: block;' : 'display: none;'">
+        <div id="tab-panel-resumen" role="tabpanel" aria-labelledby="tab-btn-resumen" th:style="${tabActiva == null || tabActiva == 'resumen'} ? 'display: block;' : 'display: none;'">
         
+        <!-- Guía Rápida para Donantes sin aportes aún -->
+        <div th:if="${isNuevoUsuario}" class="dt-guide-strip slds-m-bottom_large">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <strong style="display: block; font-size: 0.92rem; margin-bottom: 4px;">¿Cómo funciona tu portal en 3 pasos?</strong>
+              <span style="font-size: 0.82rem; line-height: 1.45;">
+                <strong>1.</strong> Cargá qué alimentos o bienes querés donar &nbsp;→&nbsp;
+                <strong>2.</strong> Seguí la asignación a una ONG y el camión en vivo &nbsp;→&nbsp;
+                <strong>3.</strong> Recibí la foto de entrega certificada y sumá insignias.
+              </span>
+            </div>
+            <button type="button" onclick="cambiarTabDonante('causas', true)" class="slds-button slds-button_neutral"
+                    style="font-weight: 700; min-height: 36px; padding: 0 14px; border-radius: 6px;">
+              Ver qué necesitan hoy las ONGs
+            </button>
+          </div>
+        </div>
+
         <!-- ==================== HERO DE IMPACTO SOCIAL TANGIBLE ==================== -->
-        <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.04); overflow: hidden;">
+        <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04); overflow: hidden;">
           <div class="slds-card__body slds-p-around_large">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
               <div>
                 <span class="slds-badge" style="background: #e8f5e9; color: #166534; font-weight: 700; font-size: 0.78rem; margin-bottom: 6px; padding: 4px 10px; border-radius: 4px;">
                   IMPACTO SOCIAL TANGIBLE
                 </span>
-                <h2 class="slds-text-heading_medium" style="font-weight: 800; color: #0f172a; font-size: 1.45rem;"
+                <h2 class="slds-text-heading_medium" style="font-weight: 800; font-size: 1.45rem;"
                     th:text="'El Impacto de tus Donaciones, ' + (${nombreCompleto != null ? nombreCompleto : nombreUsuario})">
                   El Impacto de tus Donaciones
                 </h2>
@@ -199,60 +237,59 @@
                   Cada donación entregada se transforma en platos calientes, abrigo y sustento real para familias que asisten a comedores comunitarios.
                 </p>
               </div>
-              <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_brand" style="border-radius: 4px; font-weight: 700;">
-                <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
-                  <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#add}"></use>
-                </svg>
-                Donar Alimentos o Bienes
-              </a>
+              <button type="button" onclick="cambiarTabDonante('causas', true)" class="slds-button slds-button_neutral" style="border-radius: 6px; font-weight: 600;">
+                Explorar Necesidades Urgentes
+              </button>
             </div>
 
-            <!-- Grilla de 4 Métricas de Impacto Concreto -->
-            <div class="slds-grid slds-gutters_small slds-wrap" style="margin-top: 10px;">
+            <!-- Grilla de 4 Métricas de Impacto Concreto (Visible solo cuando hay datos reales) -->
+            <div class="slds-grid slds-gutters_small slds-wrap" style="margin-top: 10px;"
+                 th:if="${!isNuevoUsuario and (platosComida > 0 or kilosTotales > 0 or comedoresAsistidos > 0 or entregasCompletadas > 0)}">
               
               <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small" style="min-width: 0;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
-                  <div style="font-weight: 800; color: #014486; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
-                       th:text="${#numbers.formatInteger(platosComida, 0, 'POINT')} + ' raciones'">
+                <div class="dt-impact-metric-card" style="border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div class="dt-stat-blue" style="font-weight: 800; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
+                       th:text="${platosComida > 0 ? (#numbers.formatInteger(platosComida, 0, 'POINT') + ' raciones') : ((misDonaciones != null ? misDonaciones.size() : 0) + ' aportes')}">
                     0 raciones
                   </div>
-                  <span style="display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
-                    PLATOS DE COMIDA
+                  <span style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;"
+                        th:text="${platosComida > 0 ? 'PLATOS ESTIMADOS' : 'APORTES REGISTRADOS'}">
+                    PLATOS ESTIMADOS
                   </span>
                 </div>
               </div>
 
               <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small" style="min-width: 0;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
-                  <div style="font-weight: 800; color: #166534; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
-                       th:text="${#numbers.formatInteger(kilosTotales, 0, 'POINT')} + ' kg'">
+                <div class="dt-impact-metric-card" style="border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div class="dt-stat-green" style="font-weight: 800; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
+                       th:text="${#numbers.formatInteger(kilosTotales, 0, 'POINT')} + (${platosComida > 0 ? ' kg / u' : ' u / kg'})">
                     0 kg
                   </div>
-                  <span style="display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
-                    ALIMENTOS DONADOS
+                  <span style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
+                    BIENES Y ALIMENTOS
                   </span>
                 </div>
               </div>
 
               <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small" style="min-width: 0;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
-                  <div style="font-weight: 800; color: #c2410c; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
+                <div class="dt-impact-metric-card" style="border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div class="dt-stat-orange" style="font-weight: 800; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
                        th:text="${comedoresAsistidos} + ' comedores'">
                     0 comedores
                   </div>
-                  <span style="display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
+                  <span style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
                     CENTROS ASISTIDOS
                   </span>
                 </div>
               </div>
 
               <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small" style="min-width: 0;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
-                  <div style="font-weight: 800; color: #4338ca; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
+                <div class="dt-impact-metric-card" style="border-radius: 8px; padding: 14px 14px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div class="dt-stat-indigo" style="font-weight: 800; font-size: clamp(1.15rem, 2.5vw, 1.35rem); line-height: 1.2; word-break: break-word;"
                        th:text="${entregasCompletadas} + ' entregas'">
                     0 entregas
                   </div>
-                  <span style="display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
+                  <span style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.04em; margin-top: 6px; line-height: 1.2;">
                     LOGÍSTICA AUDITADA
                   </span>
                 </div>
@@ -302,59 +339,17 @@
                 </div>
               </div>
               <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-text-align_right slds-m-top_small">
-                <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_brand" style="border-radius: 4px;"
-                   th:text="${isNuevoUsuario ? 'Primera Donación' : 'Nueva Donación'}">
-                  Primera Donación
+                <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_outline-brand" style="border-radius: 6px; font-weight: 700;"
+                   th:text="${isNuevoUsuario ? 'Hacer mi primera donación' : 'Registrar otro aporte'}">
+                  Hacer mi primera donación
                 </a>
               </div>
             </div>
           </div>
         </article>
 
-        <!-- Compromiso Solidario y Trazabilidad -->
-        <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff;">
-          <div class="slds-card__header slds-grid">
-            <header class="slds-media slds-media_center slds-has-flexi-truncate">
-              <div class="slds-media__figure">
-                <span class="slds-icon_container slds-icon-standard-task">
-                  <svg class="slds-icon slds-icon_small" aria-hidden="true">
-                    <use th:href="@{/assets/slds-icons/standard-sprite/svg/symbols.svg#task}"></use>
-                  </svg>
-                </span>
-              </div>
-              <div class="slds-media__body">
-                <h2 class="slds-card__header-title">
-                  <span class="slds-text-heading_small" style="font-weight: 700; color: #014486;">Compromiso Comunitario & Trazabilidad</span>
-                </h2>
-              </div>
-            </header>
-          </div>
-          <div class="slds-card__body slds-card__body_inner">
-            <p class="slds-text-body_regular" style="color: #475569; line-height: 1.5; margin-bottom: 14px;">
-              Como donante activo de DonaTrack, contás con trazabilidad completa de extremo a extremo: remito digital, control de pesaje y fotografía de recepción al pie del camión.
-            </p>
-            <div class="slds-grid slds-gutters_small slds-wrap">
-              <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #1e293b; font-weight: 700;">
-                  <span style="color: #166534; font-size: 1.1rem;">✓</span> Donante Verificado en Red
-                </div>
-              </div>
-              <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #1e293b; font-weight: 700;">
-                  <span style="color: #166534; font-size: 1.1rem;">✓</span> Auditoría Cero Faltantes
-                </div>
-              </div>
-              <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #1e293b; font-weight: 700;">
-                  <span style="color: #166534; font-size: 1.1rem;">✓</span> Remito Digital en Destino
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
         <!-- ==================== MISIONES EN CURSO & DESAFÍOS TRAILBLAZER ==================== -->
-        <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff;">
+        <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1;">
           <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-vertical_small">
             <header class="slds-media slds-media_center slds-has-flexi-truncate">
               <div class="slds-media__figure">
@@ -366,7 +361,7 @@
               </div>
               <div class="slds-media__body">
                 <h2 class="slds-card__header-title">
-                  <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">Misiones en Curso &amp; Desafíos Trailblazer</span>
+                  <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">Misiones en Curso &amp; Desafíos Solidarios</span>
                 </h2>
                 <p class="slds-text-body_small slds-text-color_weak">
                   Cumplí metas solidarias para desbloquear nuevas insignias oficiales en tu perfil público.
@@ -380,13 +375,13 @@
           </div>
           <div class="slds-card__body slds-card__body_inner slds-p-around_medium">
             <!-- Estado vacío cuando no hay misiones -->
-            <div th:if="${#lists.isEmpty(misiones)}" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 24px; text-align: center;">
+            <div th:if="${#lists.isEmpty(misiones)}" class="dt-empty-state-box" style="border-radius: 8px; padding: 24px; text-align: center;">
               <span class="slds-icon_container slds-icon-standard-task slds-m-bottom_x-small" style="background: #166534; border-radius: 50%; padding: 8px; display: inline-flex;">
                 <svg class="slds-icon slds-icon_small" aria-hidden="true" style="fill: #ffffff;">
                   <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#check}"></use>
                 </svg>
               </span>
-              <h3 style="font-weight: 700; color: #0f172a; font-size: 1rem; margin-top: 6px;">¡Estás al día con todos tus desafíos!</h3>
+              <h3 style="font-weight: 700; font-size: 1rem; margin-top: 6px;">¡Estás al día con todos tus desafíos!</h3>
               <p class="slds-text-body_small slds-text-color_weak" style="max-width: 440px; margin: 4px auto 0;">
                 No tenés misiones pendientes en este ciclo mensual. Tus próximas metas solidarias se activarán automáticamente al registrar nuevos aportes.
               </p>
@@ -394,7 +389,7 @@
 
             <!-- Listado de misiones -->
             <div th:unless="${#lists.isEmpty(misiones)}" style="display: flex; flex-direction: column; gap: 14px;">
-              <div th:each="mision : ${misiones}" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
+              <div th:each="mision : ${misiones}" class="dt-mision-item-card" style="border-radius: 8px; padding: 16px;">
                 <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap" style="gap: 8px; margin-bottom: 8px;">
                   <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 38px; height: 38px; border-radius: 50%; background: #014486; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -404,8 +399,11 @@
                     </div>
                     <div>
                       <strong style="color: #0f172a; font-size: 0.95rem;" th:text="${mision.nombre}">Nombre de Misión</strong>
-                      <span class="slds-badge slds-badge_lightest slds-m-left_x-small" style="font-size: 0.72rem; font-weight: 700;"
-                            th:text="'Meta: ' + ${mision.objetivo} + ' aportes'">Meta: 5 aportes</span>
+                      <span class="slds-badge slds-badge_lightest slds-m-left_x-small" style="font-size: 0.78rem; font-weight: 700;"
+                            th:text="'Meta: ' + ${mision.objetivo} + ' ' + ${mision.unidadLabel != null ? mision.unidadLabel : 'aportes'}">Meta: 5 aportes</span>
+                      <span th:if="${mision.completada == true}" class="slds-badge slds-m-left_xx-small" style="background: #dcfce7; color: #166534; font-size: 0.78rem; font-weight: 700;">Completada</span>
+                      <span th:if="${mision.completada != true && mision.bloqueada == true}" class="slds-badge slds-m-left_xx-small" style="background: #f1f5f9; color: #475569; font-size: 0.78rem; font-weight: 700;">Próxima</span>
+                      <span th:if="${mision.completada != true && mision.bloqueada != true}" class="slds-badge slds-m-left_xx-small" style="background: #dbeafe; color: #1e40af; font-size: 0.78rem; font-weight: 700;">En Curso</span>
                     </div>
                   </div>
                   <div>
@@ -417,24 +415,24 @@
 
                 <!-- Barra de progreso SLDS Blueprint -->
                 <div class="slds-progress-bar slds-progress-bar_large" aria-valuemin="0" aria-valuemax="100"
-                     th:with="donCount=${misDonaciones != null ? misDonaciones.size() : 0}, metaVal=${mision.objetivo != null && mision.objetivo > 0 ? mision.objetivo : 1}, pctVal=${T(java.lang.Math).min(100, (donCount * 100) / metaVal)}, faltanVal=${T(java.lang.Math).max(0, metaVal - donCount)}"
+                     th:with="valAct=${mision.valorActual != null ? mision.valorActual : 0}, metaVal=${mision.objetivo != null && mision.objetivo > 0 ? mision.objetivo : 1}, pctVal=${mision.porcentaje != null ? mision.porcentaje : T(java.lang.Math).min(100, (valAct * 100) / metaVal)}, faltanVal=${mision.faltante != null ? mision.faltante : T(java.lang.Math).max(0, metaVal - valAct)}, unidadTxt=${mision.unidadLabel != null ? mision.unidadLabel : 'aportes'}"
                      th:attr="aria-valuenow=${pctVal}" role="progressbar">
-                  <span class="slds-progress-bar__value" th:style="'width: ' + ${pctVal} + '%; background-color: ' + (${pctVal >= 100} ? '#166534' : '#0176d3') + ';'">
+                  <span class="slds-progress-bar__value" th:style="'width: ' + ${pctVal} + '%; background-color: ' + (${pctVal >= 100 || mision.completada == true} ? '#166534' : (${mision.bloqueada == true} ? '#94a3b8' : '#0176d3')) + ';'">
                     <span class="slds-assistive-text" th:text="'Progreso: ' + ${pctVal} + '%'">Progreso</span>
                   </span>
                 </div>
 
                 <!-- Distancia a la meta -->
                 <div class="slds-grid slds-grid_align-spread slds-m-top_xx-small" style="font-size: 0.8rem;"
-                     th:with="donCount=${misDonaciones != null ? misDonaciones.size() : 0}, metaVal=${mision.objetivo != null && mision.objetivo > 0 ? mision.objetivo : 1}, pctVal=${T(java.lang.Math).min(100, (donCount * 100) / metaVal)}, faltanVal=${T(java.lang.Math).max(0, metaVal - donCount)}">
+                     th:with="valAct=${mision.valorActual != null ? mision.valorActual : 0}, metaVal=${mision.objetivo != null && mision.objetivo > 0 ? mision.objetivo : 1}, pctVal=${mision.porcentaje != null ? mision.porcentaje : T(java.lang.Math).min(100, (valAct * 100) / metaVal)}, faltanVal=${mision.faltante != null ? mision.faltante : T(java.lang.Math).max(0, metaVal - valAct)}, unidadTxt=${mision.unidadLabel != null ? mision.unidadLabel : 'aportes'}">
                   <span style="color: #475569;">
-                    Avance actual: <strong th:text="${donCount} + ' / ' + ${metaVal} + ' donaciones'">0 / 5 donaciones</strong>
+                    Avance actual: <strong th:text="${valAct} + ' / ' + ${metaVal} + ' ' + ${unidadTxt} + ' (' + ${pctVal} + '%)'">0 / 5 aportes (0%)</strong>
                   </span>
-                  <span th:if="${faltanVal > 0}" style="font-weight: 700; color: #0176d3;"
-                        th:text="'Faltan ' + ${faltanVal} + ' donaciones para desbloquear la insignia'">
-                    Faltan donaciones
+                  <span th:if="${mision.completada != true && faltanVal > 0}" style="font-weight: 700; color: #014486;"
+                        th:text="'Faltan ' + ${faltanVal} + ' ' + ${unidadTxt} + ' para desbloquear la insignia'">
+                    Faltan aportes
                   </span>
-                  <span th:unless="${faltanVal > 0}" style="font-weight: 800; color: #166534;">
+                  <span th:if="${mision.completada == true || faltanVal <= 0}" style="font-weight: 800; color: #166534;">
                     ✓ ¡Misión Completada con Éxito!
                   </span>
                 </div>
@@ -447,11 +445,11 @@
         <!-- FIN PESTAÑA 1: RESUMEN -->
 
         <!-- ==================== PESTAÑA 2: SEGUIMIENTO DE MIS DONACIONES ==================== -->
-        <div id="tab-panel-seguimiento" th:style="${tabActiva == 'seguimiento'} ? 'display: block;' : 'display: none;'">
+        <div id="tab-panel-seguimiento" role="tabpanel" aria-labelledby="tab-btn-seguimiento" th:style="${tabActiva == 'seguimiento'} ? 'display: block;' : 'display: none;'">
 
           <!-- ==================== MAPA DE CAMIONES EN RUTA (UX-09) ==================== -->
-          <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; overflow: hidden; background: #ffffff;">
-            <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-vertical_small">
+          <article id="card-mapa-donante" class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; overflow: hidden;">
+            <div class="slds-card__header slds-grid slds-grid_align-spread slds-wrap slds-border_bottom slds-p-vertical_small" style="gap: 10px;">
               <header class="slds-media slds-media_center slds-has-flexi-truncate">
                 <div class="slds-media__figure">
                   <span class="slds-icon_container slds-icon-standard-address" style="background: #0176d3; border-radius: 6px; padding: 6px;">
@@ -465,11 +463,13 @@
                     <span class="slds-text-heading_small" style="font-weight: 800; color: #014486;">Seguimiento en Vivo: Camiones &amp; Logística en Ruta</span>
                   </h3>
                   <p class="slds-text-body_small slds-text-color_weak">
-                    Móviles transportando tus donaciones hacia las sedes de las organizaciones beneficiarias.
+                    Visualizá una donación a la vez con patente, chofer y destino asignado en tiempo real.
                   </p>
                 </div>
               </header>
-              <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select id="mapa-donante-selector" class="slds-select" aria-label="Seleccionar donación en mapa"
+                        style="display: none; min-width: 220px; max-width: 300px; font-size: 0.82rem; font-weight: 600;"></select>
                 <button type="button" id="mapa-donante-retry" class="slds-button slds-button_neutral" title="Actualizar ubicación de móviles en el mapa"
                         style="border-radius: 6px; font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: pointer; color: #0176d3; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: all 0.15s ease;">
                   <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true" style="width: 14px; height: 14px; fill: #0176d3; margin-right: 4px;">
@@ -481,10 +481,10 @@
             </div>
 
             <!-- Contenedor del Mapa con los 3 Estados UI -->
-            <div class="slds-card__body slds-p-around_none" style="position: relative; min-height: 350px;">
+            <div class="slds-card__body slds-p-around_none" style="position: relative; min-height: 240px;">
               <!-- Estado de Carga: Blueprint SLDS Box Theme Shade + Spinner -->
               <div id="mapa-donante-loading" class="slds-box slds-theme_shade slds-align_absolute-center"
-                   style="position: absolute; inset: 0; z-index: 500; min-height: 350px; background: rgba(248, 250, 252, 0.85); border: none; border-radius: 0 0 8px 8px;">
+                   style="position: absolute; inset: 0; z-index: 500; min-height: 240px; background: rgba(248, 250, 252, 0.85); border: none; border-radius: 0 0 8px 8px;">
                 <div class="slds-grid slds-grid_vertical slds-grid_vertical-align-center">
                   <div role="status" class="slds-spinner slds-spinner_medium slds-spinner_brand slds-is-relative slds-m-bottom_medium">
                     <span class="slds-assistive-text">Cargando ubicación de móviles...</span>
@@ -501,7 +501,7 @@
               <div id="mapa-donante-error" style="display: none; padding: 24px; text-align: center; background: #fff5f5;">
                 <div class="slds-notify slds-notify_alert slds-alert_error" role="alert" style="border-radius: 6px;">
                   <span class="slds-assistive-text">error</span>
-                  <h2>No se pudo conectar con el microservicio de logística. Puede que la instancia esté iniciando.</h2>
+                  <h3>Algo ha salido mal al cargar el mapa en vivo. Intentá de nuevo en unos minutos.</h3>
                 </div>
               </div>
 
@@ -512,8 +512,8 @@
                     <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#info}"></use>
                   </svg>
                 </span>
-                <h4 style="font-weight: 700; color: #0f172a; margin-top: 8px; font-size: 0.95rem;">No hay camiones en tránsito para tus donaciones</h4>
-                <p class="slds-text-body_small slds-text-color_weak" style="max-width: 480px; margin: 4px auto 0;">
+                <h4 id="mapa-donante-empty-title" style="font-weight: 700; color: #0f172a; margin-top: 8px; font-size: 0.95rem;">No hay camiones en tránsito para tus donaciones</h4>
+                <p id="mapa-donante-empty-desc" class="slds-text-body_small slds-text-color_weak" style="max-width: 480px; margin: 4px auto 0;">
                   Cuando tus donaciones en depósito sean asignadas y un camión inicie la ruta operativa, vas a poder ver acá la patente, chofer y destino en tiempo real.
                 </p>
               </div>
@@ -554,12 +554,12 @@
             </div>
 
             <div class="slds-card__body slds-card__body_inner slds-p-around_medium">
-              <!-- Barra de Filtros SLDS Reactivos (UX-05) -->
+              <!-- Barra de Filtros y Ordenamiento SLDS Reactivos (UX-05) -->
               <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_medium slds-p-around_small" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_xx-small">
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-m-bottom_xx-small">
                   <label class="slds-form-element__label" for="filtro-donacion-estado" style="font-weight: 700; color: #1e293b; font-size: 0.78rem;">Filtrar por Estado</label>
                   <div class="slds-form-element__control">
-                    <select id="filtro-donacion-estado" class="slds-select" onchange="filtrarMisDonaciones()">
+                    <select id="filtro-donacion-estado" class="slds-select" onchange="ordenarYFiltrarDonaciones()">
                       <option value="">Todos los estados</option>
                       <option value="EN_DEPOSITO">En Depósito</option>
                       <option value="ASIGNADA">Asignada a ONG</option>
@@ -568,25 +568,43 @@
                   </div>
                 </div>
 
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_xx-small">
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-m-bottom_xx-small">
                   <label class="slds-form-element__label" for="filtro-donacion-subcategoria" style="font-weight: 700; color: #1e293b; font-size: 0.78rem;">Filtrar por Subcategoría</label>
                   <div class="slds-form-element__control">
-                    <select id="filtro-donacion-subcategoria" class="slds-select" onchange="filtrarMisDonaciones()">
+                    <select id="filtro-donacion-subcategoria" class="slds-select" onchange="ordenarYFiltrarDonaciones()">
                       <option value="">Todas las subcategorías</option>
-                      <option value="Alimentos">Alimentos No Perecederos</option>
-                      <option value="Abrigo">Abrigo / Ropa</option>
-                      <option value="Mobiliario">Mobiliario / Enseres</option>
-                      <option value="Higiene">Higiene y Limpieza</option>
+                      <option value="ALIMENTOS">Alimentos</option>
+                      <option value="ABRIGO">Abrigo / Ropa</option>
+                      <option value="HIGIENE">Higiene y Limpieza</option>
+                      <option value="MOBILIARIO">Mobiliario / Útiles</option>
+                      <option value="MEDICAMENTOS">Medicamentos y Salud</option>
+                      <option value="JUGUETES">Juguetes / Recreación</option>
                     </select>
                   </div>
                 </div>
 
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-m-bottom_xx-small">
-                  <label class="slds-form-element__label" for="filtro-donacion-busqueda" style="font-weight: 700; color: #1e293b; font-size: 0.78rem;">Búsqueda por Texto</label>
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-m-bottom_xx-small">
+                  <label class="slds-form-element__label" for="orden-donaciones" style="font-weight: 700; color: #1e293b; font-size: 0.78rem;">Ordenar por</label>
                   <div class="slds-form-element__control">
+                    <select id="orden-donaciones" class="slds-select" onchange="ordenarYFiltrarDonaciones()">
+                      <option value="fecha-desc" selected>Fecha: Más reciente</option>
+                      <option value="fecha-asc">Fecha: Más antigua</option>
+                      <option value="producto-asc">Tipo de producto (A - Z)</option>
+                      <option value="producto-desc">Tipo de producto (Z - A)</option>
+                      <option value="descripcion-asc">Descripción (A - Z)</option>
+                      <option value="descripcion-desc">Descripción (Z - A)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-m-bottom_xx-small">
+                  <label class="slds-form-element__label" for="filtro-donacion-busqueda" style="font-weight: 700; color: #1e293b; font-size: 0.78rem;">Búsqueda por Texto</label>
+                  <div class="slds-form-element__control" style="display: flex; gap: 6px;">
                     <input type="search" id="filtro-donacion-busqueda" class="slds-input"
-                           placeholder="Buscar por código (#DT-XXXX) o descripción..."
-                           oninput="filtrarMisDonaciones()" />
+                           placeholder="Código (#DT-XXXX) o detalle..."
+                           oninput="ordenarYFiltrarDonaciones()" />
+                    <button type="button" class="slds-button slds-button_neutral" onclick="limpiarFiltrosDonaciones()" title="Limpiar filtros"
+                            style="white-space: nowrap; padding: 0 10px; font-size: 0.78rem; font-weight: 600;">Limpiar</button>
                   </div>
                 </div>
               </div>
@@ -603,7 +621,7 @@
               <!-- Tarjetas de Seguimiento Paso a Paso -->
               <div th:unless="${#lists.isEmpty(misDonaciones)}" id="lista-donaciones-container" style="display: flex; flex-direction: column; gap: 14px;">
                 <div th:each="don : ${misDonaciones}" class="donacion-item-card"
-                     th:attr="data-estado=${don.pasoActual == 1 ? 'EN_DEPOSITO' : (don.pasoActual == 2 ? 'ASIGNADA' : (don.pasoActual == 3 ? 'ENTREGADA' : don.estado))},data-subcategoria=${don.subcategoria},data-busqueda=${#strings.toLowerCase((don.codigoCorto != null ? don.codigoCorto : '') + ' ' + (don.descripcion != null ? don.descripcion : '') + ' ' + (don.subcategoria != null ? don.subcategoria : ''))}"
+                     th:attr="data-donacion-id=${don.id},data-estado=${don.pasoActual == 1 ? 'EN_DEPOSITO' : (don.pasoActual == 2 ? 'ASIGNADA' : (don.pasoActual == 3 ? 'ENTREGADA' : don.estado))},data-subcategoria=${don.subcategoria},data-subcategoria-grupo=${don.subcategoriaGrupo},data-fecha=${don.fechaCreacion != null ? don.fechaCreacion : ''},data-producto=${don.subcategoria != null ? don.subcategoria : ''},data-descripcion=${don.descripcion != null ? don.descripcion : ''},data-busqueda=${#strings.toLowerCase((don.codigoCorto != null ? don.codigoCorto : '') + ' ' + (don.descripcion != null ? don.descripcion : '') + ' ' + (don.subcategoria != null ? don.subcategoria : ''))}"
                      style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);">
                   <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-start slds-wrap" style="gap: 10px; margin-bottom: 12px;">
                     <div>
@@ -611,14 +629,19 @@
                         <span class="slds-badge" style="background: #014486; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 0.78rem;"
                               th:text="${don.codigoCorto}">#DT-0001</span>
                         <strong style="font-size: 1rem; color: #0f172a; font-weight: 800;" th:text="${don.descripcion}">Alimentos no perecederos</strong>
-                        <span class="slds-badge slds-badge_lightest" style="font-size: 0.72rem; font-weight: 700;" th:text="${don.subcategoria}">No Perecederos</span>
+                        <span class="slds-badge slds-badge_lightest" style="font-size: 0.78rem; font-weight: 700;" th:text="${don.subcategoria}">No Perecederos</span>
                       </div>
                       <p class="slds-text-body_small slds-text-color_weak" style="margin-top: 4px;">
-                        Fecha de registro: <strong th:text="${don.fechaCreacion}">2026-11-06</strong> ·
-                        ID de auditoría: <code style="font-size: 0.72rem; background: #f1f5f9; padding: 1px 6px; border-radius: 4px;" th:text="${don.id}">uuid</code>
+                        Fecha de registro: <strong th:text="${don.fechaCreacion}">2026-11-06</strong>
                       </p>
                     </div>
-                    <div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <button type="button" class="slds-button slds-button_neutral slds-button_small"
+                              th:attr="data-donacion-id=${don.id}"
+                              onclick="if (typeof window.seleccionarDonacionEnMapa === 'function') window.seleccionarDonacionEnMapa(this.getAttribute('data-donacion-id'));"
+                              style="font-size: 0.76rem; font-weight: 700; min-height: 28px; padding: 0 10px;">
+                        Ver en mapa
+                      </button>
                       <span th:if="${don.pasoActual == 1}" class="slds-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-weight: 700;" th:text="${don.estadoLegible}">En Depósito</span>
                       <span th:if="${don.pasoActual == 2}" class="slds-badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700;" th:text="${don.estadoLegible}">Asignada a ONG</span>
                       <span th:if="${don.pasoActual == 3}" class="slds-badge" style="background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; font-weight: 700;" th:text="${don.estadoLegible}">Entregada</span>
@@ -632,8 +655,9 @@
                       <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
                         <span style="width: 24px; height: 24px; border-radius: 50%; background: #166534; color: #fff; font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">✓</span>
                         <div>
-                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">1. Recepción en Depósito</strong>
-                          <span style="font-size: 0.7rem; color: #166534; font-weight: 600;">Verificado e inventariado</span>
+                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">1. Registrada en Depósito</strong>
+                          <span style="font-size: 0.78rem; color: #166534; font-weight: 600;"
+                                th:text="${don.pasoActual >= 2 ? 'Verificada y despachada' : 'En depósito · Lista para asignar'}">En depósito · Lista para asignar</span>
                         </div>
                       </div>
                       <!-- Etapa 2 -->
@@ -642,7 +666,7 @@
                               th:text="${don.pasoActual >= 2 ? '✓' : '2'}">2</span>
                         <div>
                           <strong style="display: block; font-size: 0.78rem; color: #0f172a;">2. Matchmaking &amp; ONG</strong>
-                          <span style="font-size: 0.7rem; color: #475569;" th:text="${don.ongAsignada}">En evaluación</span>
+                          <span style="font-size: 0.78rem; color: #475569;" th:text="${don.ongAsignada}">En evaluación</span>
                         </div>
                       </div>
                       <!-- Etapa 3 -->
@@ -651,7 +675,7 @@
                               th:text="${don.pasoActual >= 3 ? '✓' : '3'}">3</span>
                         <div>
                           <strong style="display: block; font-size: 0.78rem; color: #0f172a;">3. Entrega Auditada</strong>
-                          <span style="font-size: 0.7rem; color: #475569;" th:text="${don.pasoActual >= 3 ? 'Remito firmado en destino' : 'Pendiente de descarga en comedor'}">Pendiente</span>
+                          <span style="font-size: 0.78rem; color: #475569;" th:text="${don.pasoActual >= 3 ? 'Remito firmado en destino' : 'Pendiente de descarga en comedor'}">Pendiente</span>
                         </div>
                       </div>
                     </div>
@@ -670,8 +694,8 @@
         <!-- FIN PESTAÑA 2: SEGUIMIENTO -->
 
         <!-- ==================== PESTAÑA 3: BUSCADOR DE CAUSAS & NECESIDADES ONG ==================== -->
-        <div id="tab-panel-causas" th:style="${tabActiva == 'causas'} ? 'display: block;' : 'display: none;'">
-          <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div id="tab-panel-causas" role="tabpanel" aria-labelledby="tab-btn-causas" th:style="${tabActiva == 'causas'} ? 'display: block;' : 'display: none;'">
+          <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
             <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-vertical_small">
               <header class="slds-media slds-media_center slds-has-flexi-truncate">
                 <div class="slds-media__figure">
@@ -720,24 +744,35 @@
                      style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                   <div style="flex: 1; min-width: 240px;">
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                      <strong style="font-size: 0.98rem; color: #014486; font-weight: 800;" th:text="${causa.ongNombre}">Comedor Los Pekes</strong>
-                      <span class="slds-badge slds-badge_lightest" style="font-size: 0.7rem; font-weight: 700;" th:text="${causa.categoria}">No Perecederos</span>
-                      <span th:if="${#strings.contains(causa.urgencia, 'Alta')}" class="slds-badge" style="background: #fee2e2; color: #991b1b; font-size: 0.75rem; font-weight: 800;" th:text="'Prioridad ' + ${causa.urgencia}">Prioridad Alta</span>
-                      <span th:unless="${#strings.contains(causa.urgencia, 'Alta')}" class="slds-badge" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 700;" th:text="'Prioridad ' + ${causa.urgencia}">Prioridad Media</span>
+                      <a th:href="@{/app/organizaciones/{id}(id=${causa['ongId'] != null ? causa['ongId'] : 'esperanza'}, nombre=${causa['ongNombre']})}"
+                         style="font-size: 0.98rem; color: #014486; font-weight: 800; text-decoration: none;"
+                         th:text="${causa['ongNombre']}">Comedor Los Pekes</a>
+                      <span class="slds-badge slds-badge_lightest" style="font-size: 0.78rem; font-weight: 700;" th:text="${causa['categoria']}">No Perecederos</span>
+                      <span th:if="${#strings.contains(causa['urgencia'], 'Alta')}" class="slds-badge" style="background: #fee2e2; color: #991b1b; font-size: 0.75rem; font-weight: 800;" th:text="'Prioridad ' + ${causa['urgencia']}">Prioridad Alta</span>
+                      <span th:unless="${#strings.contains(causa['urgencia'], 'Alta')}" class="slds-badge" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 700;" th:text="'Prioridad ' + ${causa['urgencia']}">Prioridad Media</span>
                     </div>
-                    <p style="font-size: 0.9rem; color: #0f172a; font-weight: 600; margin-top: 6px;" th:text="'Necesidad actual: ' + ${causa.descripcion}">
+                    <p style="font-size: 0.9rem; color: #0f172a; font-weight: 600; margin-top: 6px;" th:text="'Necesidad actual: ' + ${causa['descripcion']}">
                       Necesidad actual: Fideos secos, arroz y leche larga vida
                     </p>
                     <p class="slds-text-body_small slds-text-color_weak" style="margin-top: 2px;">
-                      <span th:text="${causa.ubicacion}">Buenos Aires</span> · Contacto verificado: <span th:text="${causa.correo}">ong@donatrack.org</span>
+                      <span th:text="${causa['ubicacion']}">Buenos Aires</span> · Contacto verificado: <span th:text="${causa['correo']}">ong@donatrack.org</span>
                     </p>
                   </div>
-                  <div>
-                    <a th:href="@{/app/donante/donaciones(categoria=${causa.categoria},descripcion=${causa.descripcion},ong=${causa.ongNombre})}"
-                       class="slds-button slds-button_brand" style="font-weight: 700;">
+                  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <a th:href="@{/app/organizaciones/{id}(id=${causa['ongId'] != null ? causa['ongId'] : 'esperanza'}, nombre=${causa['ongNombre']})}"
+                       class="slds-button slds-button_neutral" style="min-height: 36px; padding: 0 12px; border-radius: 6px; font-weight: 600; font-size: 0.82rem; display: inline-flex; align-items: center;">
+                      Ver Perfil
+                    </a>
+                    <a th:href="@{/app/donante/donaciones(categoria=${causa['categoria']},descripcion=${causa['descripcion']},ong=${causa['ongNombre']})}"
+                       class="slds-button slds-button_brand" style="min-height: 36px; padding: 0 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center;">
                       Donar a esta causa →
                     </a>
                   </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(causasActivas)}" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 24px; text-align: center;">
+                  <strong style="color: #334155;">No hay necesidades declaradas activas en este momento.</strong>
+                  <p class="slds-text-body_small slds-text-color_weak" style="margin-top: 4px;">Cuando las organizaciones verificadas carguen requerimientos puntuales, aparecerán aquí.</p>
                 </div>
               </div>
 
@@ -751,8 +786,8 @@
         <!-- FIN PESTAÑA 3: CAUSAS -->
 
         <!-- ==================== PESTAÑA 4: DIRECTORIO DE ORGANIZACIONES Y COMEDORES (UX-06) ==================== -->
-        <div id="tab-panel-directorio" th:style="${tabActiva == 'directorio'} ? 'display: block;' : 'display: none;'">
-          <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div id="tab-panel-directorio" role="tabpanel" aria-labelledby="tab-btn-directorio" th:style="${tabActiva == 'directorio'} ? 'display: block;' : 'display: none;'">
+          <article class="slds-card slds-m-bottom_large" style="border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
             <div class="slds-card__header slds-grid slds-grid_align-spread slds-border_bottom slds-p-vertical_small">
               <header class="slds-media slds-media_center slds-has-flexi-truncate">
                 <div class="slds-media__figure">
@@ -792,8 +827,10 @@
                      style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                   <div style="flex: 1; min-width: 250px;">
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                      <strong style="font-size: 1.05rem; color: #014486; font-weight: 800;" th:text="${orgNombre}">Comedor La Esperanza</strong>
-                      <span class="slds-badge" style="background: #dcfce7; color: #166534; font-weight: 700; font-size: 0.72rem;">✓ Verificada en Red</span>
+                      <a th:href="@{/app/organizaciones/{id}(id=${b['id'] != null ? b['id'] : 'esperanza'}, nombre=${orgNombre})}"
+                         style="font-size: 1.05rem; color: #014486; font-weight: 800; text-decoration: none;"
+                         th:text="${orgNombre}">Comedor La Esperanza</a>
+                      <span class="slds-badge" style="background: #dcfce7; color: #166534; font-weight: 700; font-size: 0.78rem;">✓ Verificada en Red</span>
                     </div>
                     <p class="slds-text-body_small slds-text-color_weak" style="margin-top: 4px;">
                       Contacto institucional: <strong th:text="${correo}">contacto@comedor.org</strong> ·
@@ -804,8 +841,12 @@
                       Necesidades: Alimentos No Perecederos
                     </p>
                   </div>
-                  <div>
-                    <a th:href="@{/app/donante/donaciones(ong=${orgNombre})}" class="slds-button slds-button_brand" style="font-weight: 700;">
+                  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <a th:href="@{/app/organizaciones/{id}(id=${b['id'] != null ? b['id'] : 'esperanza'}, nombre=${orgNombre})}"
+                       class="slds-button slds-button_neutral" style="min-height: 36px; padding: 0 12px; border-radius: 6px; font-weight: 600; font-size: 0.82rem; display: inline-flex; align-items: center;">
+                      Ver Perfil de la Organización
+                    </a>
+                    <a th:href="@{/app/donante/donaciones(ong=${orgNombre})}" class="slds-button slds-button_brand" style="min-height: 36px; padding: 0 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center;">
                       Donar a esta Organización →
                     </a>
                   </div>
@@ -838,22 +879,23 @@
 
           <div class="slds-card__body slds-card__body_inner slds-p-around_large">
             
-            <!-- Métricas Clave (3 Columnas con Datos 100% Reales) -->
-            <div class="slds-grid slds-gutters_small slds-m-bottom_medium slds-border_bottom slds-p-bottom_medium">
+            <!-- Métricas Clave (Ocultas cuando el usuario es nuevo y todo está en 0) -->
+            <div class="slds-grid slds-gutters_small slds-m-bottom_medium slds-border_bottom slds-p-bottom_medium"
+                 th:if="${!isNuevoUsuario or puntosReales > 0 or totalInsignias > 0}">
               <div class="slds-col slds-size_1-of-3">
                 <strong class="slds-text-heading_medium" style="display: block; color: #014486; font-weight: 800;"
                         th:text="${insignias != null ? insignias.size() : 0}">0</strong>
-                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.72rem; text-transform: uppercase;">Badges</span>
+                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.78rem; text-transform: uppercase;">Insignias</span>
               </div>
               <div class="slds-col slds-size_1-of-3">
                 <strong class="slds-text-heading_medium" style="display: block; color: #014486; font-weight: 800;"
                         th:text="${#numbers.formatInteger(puntosReales, 0, 'POINT')}">0</strong>
-                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.72rem; text-transform: uppercase;">Puntos</span>
+                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.78rem; text-transform: uppercase;">Puntos</span>
               </div>
               <div class="slds-col slds-size_1-of-3">
                 <strong class="slds-text-heading_medium" style="display: block; color: #014486; font-weight: 800;"
-                        th:text="${metricas != null && metricas.totalOrganizacionesAyudadas != null ? metricas.totalOrganizacionesAyudadas : (metricas != null && metricas.totalDonacionesHistoricas != null ? metricas.totalDonacionesHistoricas : 0)}">0</strong>
-                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.72rem; text-transform: uppercase;">Campañas</span>
+                        th:text="${metricas != null && metricas['totalOrganizacionesAyudadas'] != null ? metricas['totalOrganizacionesAyudadas'] : (metricas != null && metricas['totalDonacionesHistoricas'] != null ? metricas['totalDonacionesHistoricas'] : 0)}">0</strong>
+                <span class="slds-text-body_small slds-text-color_weak" style="font-size: 0.78rem; text-transform: uppercase;">Campañas</span>
               </div>
             </div>
 
@@ -866,11 +908,11 @@
               </div>
               <div>
                 <strong style="display: block; font-size: 0.85rem; color: #334155;">Perfil Inicial Creado</strong>
-                <span style="font-size: 0.72rem; color: #64748b;">Hacé tu primera donación para activar reconocimientos de la red.</span>
+                <span style="font-size: 0.78rem; color: #475569;">Hacé tu primera donación para activar reconocimientos de la red.</span>
               </div>
             </div>
 
-            <div th:unless="${isNuevoUsuario}" style="background: #fdf8e2; border: 1px solid #fde047; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left;">
+            <div th:unless="${isNuevoUsuario}" class="dt-recognition-box" style="background: #fdf8e2; border: 1px solid #fde047; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left;">
               <!-- Medalla Dorada -->
               <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #fef08a 0%, #ca8a04 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(202, 138, 4, 0.4); flex-shrink: 0; border: 2px solid #eab308;">
                 <svg class="slds-icon slds-icon_small" aria-hidden="true" style="fill: #78350f;">
@@ -878,8 +920,8 @@
                 </svg>
               </div>
               <div>
-                <strong style="display: block; font-size: 0.85rem; color: #854d0e;">DonaTrack Solidario</strong>
-                <span style="font-size: 0.72rem; color: #a16207;">Reconocimiento por entregas y remitos auditados en destino.</span>
+                <strong class="dt-recognition-title" style="display: block; font-size: 0.85rem; color: #854d0e;">DonaTrack Solidario</strong>
+                <span class="dt-recognition-text" style="font-size: 0.78rem; color: #a16207;">Reconocimiento por entregas y remitos auditados en destino.</span>
               </div>
             </div>
 
@@ -904,14 +946,14 @@
               </div>
             </header>
             <div>
-              <span class="slds-badge slds-badge_lightest" style="font-weight: 700;" th:text="${totalInsignias} + ' Badges'">0 Badges</span>
+              <span class="slds-badge slds-badge_lightest" style="font-weight: 700;" th:text="${totalInsignias} + ' Insignias'">0 Insignias</span>
             </div>
           </div>
 
           <div class="slds-card__body slds-card__body_inner slds-p-around_medium">
             <!-- Estado Vacío cuando no tiene insignias -->
-            <div th:if="${#lists.isEmpty(insignias)}" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 18px 14px; text-align: center;">
-              <h3 style="font-weight: 700; color: #334155; font-size: 0.95rem; margin-bottom: 4px;">Aún no tenés insignias</h3>
+            <div th:if="${#lists.isEmpty(insignias)}" class="dt-empty-state-box" style="border-radius: 8px; padding: 18px 14px; text-align: center;">
+              <h3 style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">Aún no tenés insignias</h3>
               <p class="slds-text-body_small slds-text-color_weak" style="font-size: 0.78rem; line-height: 1.4; margin-bottom: 12px;">
                 Tus insignias se desbloquean progresivamente por categoría al registrar donaciones y entregas auditadas.
               </p>
@@ -925,7 +967,7 @@
               <div th:each="insignia, iterStat : ${insignias}"
                    class="donante-badge-item"
                    th:attr="data-index=${iterStat.index}"
-                   th:style="${iterStat.index < 3} ? 'background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);' : 'background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; display: none; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);'">
+                   th:style="${iterStat.index < 3} ? 'border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);' : 'border-radius: 8px; padding: 10px 12px; display: none; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);'">
                 <div style="width: 44px; height: 44px; border-radius: 50%; background: #014486; border: 2px solid #0176d3; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                   <svg class="slds-icon slds-icon_x-small" aria-hidden="true" style="fill: #ffffff;">
                     <use th:href="@{/assets/slds-icons/standard-sprite/svg/symbols.svg#reward}"></use>
@@ -937,7 +979,7 @@
                     <span class="slds-badge slds-badge_lightest" style="font-size: 0.75rem; font-weight: 700; padding: 2px 6px;">OFICIAL</span>
                   </div>
                   <p style="font-size: 0.75rem; color: #64748b; line-height: 1.3; margin-top: 2px;" th:text="${insignia.descripcion}">Descripción</p>
-                  <span style="font-size: 0.7rem; color: #166534; font-weight: 600; display: block; margin-top: 2px;" th:text="'✓ Obtenida ' + (${insignia.fechaObtencion != null ? insignia.fechaObtencion : 'Recientemente'})">2026-11-05</span>
+                  <span style="font-size: 0.78rem; color: #166534; font-weight: 600; display: block; margin-top: 2px;" th:text="'✓ Obtenida ' + (${insignia.fechaObtencion != null ? insignia.fechaObtencion : 'Recientemente'})">2026-11-05</span>
                 </div>
               </div>
 
@@ -946,7 +988,7 @@
                    style="display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 4px;">
                 <button type="button" id="badges-prev-btn" class="slds-button slds-button_neutral"
                         onclick="cambiarPaginaBadges(-1)" disabled
-                        style="font-size: 0.74rem; padding: 0 10px; height: 28px; line-height: 26px;">
+                        style="font-size: 0.78rem; padding: 0 12px; min-height: 34px; border-radius: 6px; font-weight: 600;">
                   ← Anterior
                 </button>
                 <span id="badges-page-indicator" style="font-size: 0.75rem; font-weight: 700; color: #475569;">
@@ -954,7 +996,7 @@
                 </span>
                 <button type="button" id="badges-next-btn" class="slds-button slds-button_neutral"
                         onclick="cambiarPaginaBadges(1)"
-                        style="font-size: 0.74rem; padding: 0 10px; height: 28px; line-height: 26px;">
+                        style="font-size: 0.78rem; padding: 0 12px; min-height: 34px; border-radius: 6px; font-weight: 600;">
                   Siguiente →
                 </button>
               </div>
@@ -973,23 +1015,20 @@
               </svg>
               <div>
                 <h3 style="font-weight: 700; font-size: 0.95rem; color: #c2410c;"
-                    th:text="${metricas.rachaDeMeses != null && metricas.rachaDeMeses > 0 ? (metricas.rachaDeMeses + ' Meses de Racha Activa') : 'Sin racha iniciada'}">
+                    th:text="${metricas != null && metricas['rachaDeMeses'] != null && metricas['rachaDeMeses'] > 0 ? (metricas['rachaDeMeses'] + ' Meses de Racha Activa') : 'Sin racha iniciada'}">
                   Sin racha iniciada
                 </h3>
                 <span class="slds-text-body_small slds-text-color_weak"
-                      th:text="${metricas.rachaDeMeses != null && metricas.rachaDeMeses > 0 ? '¡Mantené tu aporte este mes!' : 'Doná este mes para iniciar tu racha solidaria'}">
+                      th:text="${metricas != null && metricas['rachaDeMeses'] != null && metricas['rachaDeMeses'] > 0 ? '¡Mantené tu aporte este mes!' : 'Doná este mes para iniciar tu racha solidaria'}">
                   Doná este mes para iniciar tu racha solidaria
                 </span>
               </div>
             </div>
-            <p class="slds-text-body_small" style="color: #555; line-height: 1.4;">
+            <p class="slds-text-body_small" style="line-height: 1.4;">
               Cada entrega certificada mensualmente mantiene activo el multiplicador de impacto social.
             </p>
           </div>
         </article>
-
-
-
       </div>
 
     </div>
@@ -1046,92 +1085,141 @@
           </div>
         </div>
       </section>
-      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10000; background: rgba(0,0,0,0.5);"></div>
+      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10000; background: rgba(0,0,0,0.5);" onclick="cerrarPerfilModal()"></div>
     </div>
 
-    <!-- ==================== MODAL DE BIENVENIDA / ROADMAP SOLIDARIO ==================== -->
-    <div id="welcome-roadmap-modal" style="display: none;">
-      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_medium" aria-modal="true" style="z-index: 10001;">
-        <div class="slds-modal__container" style="max-width: 680px;">
-          <!-- Header -->
-          <header class="slds-modal__header" style="background: linear-gradient(135deg, #014486 0%, #0176d3 100%); color: #fff; border-top-left-radius: 8px; border-top-right-radius: 8px; position: relative;">
-            <button class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarWelcomeModal()" title="Cerrar modal" aria-label="Cerrar">
-              <span aria-hidden="true">✕</span>
+    <!-- ==================== MODAL DE BIENVENIDA ESTILO SALESFORCE WELCOME MAT ==================== -->
+    <div id="welcome-roadmap-modal" hidden style="display: none; position: fixed; inset: 0; z-index: 10050;">
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large" aria-modal="true" style="z-index: 10052; pointer-events: auto;">
+        <div class="slds-modal__container" style="max-width: 880px; width: 94vw; padding: 0; position: relative; z-index: 10053; pointer-events: auto;">
+          <div class="dt-welcome-mat" style="pointer-events: auto;">
+            <button type="button" class="slds-button slds-modal__close dt-modal-close-btn dt-welcome-mat__close"
+              onclick="cerrarWelcomeModal()" title="Cerrar" aria-label="Cerrar"
+              style="position: absolute !important; top: -14px !important; right: -14px !important; width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 6px !important;">
+              <span aria-hidden="true" style="font-size: 0.95rem !important;">✕</span>
               <span class="slds-assistive-text">Cerrar</span>
             </button>
-            <h2 class="slds-modal__title slds-hyphenate" style="color: #ffffff; font-weight: 800; font-size: 1.35rem;">
-              ¡Bienvenido a DonaTrack, <span th:text="${nombreCompleto != null ? nombreCompleto : nombreUsuario}">Donante</span>!
-            </h2>
-            <p style="color: #e0f2fe; font-size: 0.88rem; margin-top: 4px;">
-              Tu camino hacia una logística solidaria 100% transparente y auditada comienza hoy.
-            </p>
-          </header>
 
-          <!-- Content: Roadmap 4 Pasos -->
-          <div class="slds-modal__content slds-p-around_large" style="background: #ffffff;">
-            <p style="font-size: 0.9rem; color: #475569; margin-bottom: 18px; text-align: center;">
-              En DonaTrack, cada aporte genera impacto medible y verificable en 4 etapas:
-            </p>
+            <div class="slds-grid slds-wrap" style="border-radius: 6px; overflow: hidden;">
+              <!-- Columna Izquierda: Panel celeste con montañas SVG -->
+              <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12 dt-welcome-mat__left--donante"
+                style="position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px;">
+                <div style="padding: 36px 28px 16px 28px; text-align: center; z-index: 1;">
+                  <h2 class="dt-welcome-mat__left-title" style="font-weight: 800; font-size: 1.55rem; line-height: 1.2; margin: 0 0 14px 0;">
+                    ¡Potenciá tu Impacto con DonaTrack, <span th:text="${nombreCompleto != null ? nombreCompleto : nombreUsuario}">Donante</span>!
+                  </h2>
+                  <p class="dt-welcome-mat__left-text" style="font-size: 0.84rem; line-height: 1.45; margin: 0 0 10px 0; text-align: left;">
+                    Impulsá la logística solidaria transparente desde un solo lugar:
+                  </p>
+                  <ul class="slds-list_dotted dt-welcome-mat__left-text" style="text-align: left; font-size: 0.82rem; line-height: 1.45; margin: 0 0 18px 16px;">
+                    <li>Registrá donaciones con trazabilidad real</li>
+                    <li>Seguí tu camión asignado y el remito digital</li>
+                    <li>Recibí evidencia fotográfica de entrega en ONG</li>
+                    <li>Sumá puntos, insignias y racha solidaria</li>
+                  </ul>
+                  <div style="margin-bottom: 12px;">
+                    <button type="button" class="slds-button slds-button_brand" onclick="cerrarWelcomeModal()"
+                      style="min-height: 36px; padding: 0 20px; font-weight: 600; border-radius: 4px;">
+                      Explorar mi perfil
+                    </button>
+                  </div>
+                  <label class="slds-checkbox dt-welcome-mat__left-text" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.8rem;">
+                    <input type="checkbox" id="welcome-no-mostrar" />
+                    <span class="slds-checkbox_faux" style="border-color: #64748b; background: #ffffff;"></span>
+                    <span class="slds-form-element__label dt-welcome-mat__left-text" style="font-size: 0.8rem; padding: 0;">No volver a mostrar</span>
+                  </label>
+                </div>
 
-            <div style="display: flex; flex-direction: column; gap: 12px;">
-              <!-- Paso 1 -->
-              <div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                <div style="width: 36px; height: 36px; border-radius: 50%; background: #0176d3; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; font-size: 0.9rem;">1</div>
-                <div>
-                  <strong style="display: block; color: #0f172a; font-size: 0.92rem;">Registrá tus donaciones reales</strong>
-                  <span style="font-size: 0.8rem; color: #64748b; line-height: 1.4; display: block; margin-top: 2px;">
-                    Declarás qué bienes donás (alimentos secos, ropa clasificada, útiles escolares). Cada bien ingresa al stock auditado del sistema.
-                  </span>
+                <!-- Ilustración inferior estilo Salesforce Welcome Mat -->
+                <div style="width: 100%; line-height: 0; margin-top: auto;">
+                  <svg viewBox="0 0 400 115" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="width: 100%; height: 105px; display: block;">
+                    <path d="M0 90 L75 38 L145 78 L225 26 L305 72 L360 44 L400 68 L400 115 L0 115 Z" fill="#9fb9cf" opacity="0.55"/>
+                    <path d="M0 100 L55 58 L120 88 L195 36 L265 82 L335 48 L400 84 L400 115 L0 115 Z" fill="#7f9cb3"/>
+                    <path d="M195 36 L220 62 L205 60 L195 72 L182 58 L168 62 Z" fill="#ffffff" opacity="0.88"/>
+                    <path d="M335 48 L352 68 L340 66 L332 76 L320 65 Z" fill="#ffffff" opacity="0.82"/>
+                    <path d="M0 95 Q110 72 220 96 T400 92 L400 115 L0 115 Z" fill="#b7aa74" opacity="0.72"/>
+                    <path d="M0 105 Q140 88 280 104 T400 102 L400 115 L0 115 Z" fill="#8b7d52" opacity="0.68"/>
+                  </svg>
                 </div>
               </div>
 
-              <!-- Paso 2 -->
-              <div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                <div style="width: 36px; height: 36px; border-radius: 50%; background: #0b4a8f; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; font-size: 0.9rem;">2</div>
-                <div>
-                  <strong style="display: block; color: #0f172a; font-size: 0.92rem;">Asignación logística y remito digital</strong>
-                  <span style="font-size: 0.8rem; color: #64748b; line-height: 1.4; display: block; margin-top: 2px;">
-                    El microservicio de logística calcula peso y volumen, asignando un camión real con patente y chofer identificado.
-                  </span>
-                </div>
-              </div>
+              <!-- Columna Derecha: 4 Cards SLDS + Botón Primario -->
+              <div class="slds-col slds-size_1-of-1 slds-medium-size_7-of-12 dt-welcome-mat__right"
+                style="padding: 26px 28px 20px 28px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; flex-direction: column; gap: 11px;">
+                  <!-- Tile 1 -->
+                  <a th:href="@{/app/donante/donaciones}" onclick="cerrarWelcomeModal()" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#package}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Registrá tus donaciones reales</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Declarás alimentos secos, ropa o insumos escolares para ingreso inmediato al stock auditado.
+                      </span>
+                    </div>
+                  </a>
 
-              <!-- Paso 3 -->
-              <div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                <div style="width: 36px; height: 36px; border-radius: 50%; background: #166534; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; font-size: 0.9rem;">3</div>
-                <div>
-                  <strong style="display: block; color: #0f172a; font-size: 0.92rem;">Entrega en comedor con foto de recepción</strong>
-                  <span style="font-size: 0.8rem; color: #64748b; line-height: 1.4; display: block; margin-top: 2px;">
-                    Al llegar a la ONG beneficiaria, el remito se firma y se sube evidencia fotográfica disponible públicamente en el mapa.
-                  </span>
-                </div>
-              </div>
+                  <!-- Tile 2 -->
+                  <a th:href="@{/app/donante(tab='seguimiento')}" onclick="cerrarWelcomeModal(); cambiarTabDonante('seguimiento', true); return false;" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#truck}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Seguí el camión y tu remito digital</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Consultá en tiempo real la patente, chofer y estado de cada donación hacia la ONG.
+                      </span>
+                    </div>
+                  </a>
 
-              <!-- Paso 4 -->
-              <div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                <div style="width: 36px; height: 36px; border-radius: 50%; background: #b45309; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; font-size: 0.9rem;">4</div>
-                <div>
-                  <strong style="display: block; color: #0f172a; font-size: 0.92rem;">Puntos e insignias comunitarias</strong>
-                  <span style="font-size: 0.8rem; color: #64748b; line-height: 1.4; display: block; margin-top: 2px;">
-                    Sumás +10 puntos inmediatos al ingresar tu aporte en depósito (asegurando tu racha) y +25 puntos adicionales al confirmarse la entrega en el comedor con foto.
-                  </span>
+                  <!-- Tile 3 -->
+                  <a th:href="@{/app/donante(tab='causas')}" onclick="cerrarWelcomeModal(); cambiarTabDonante('causas', true); return false;" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#search}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Buscá qué necesitan hoy las ONGs</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Explorá necesidades activas por barrio o categoría y doná directo a una causa urgente.
+                      </span>
+                    </div>
+                  </a>
+
+                  <!-- Tile 4 -->
+                  <a th:href="@{/app/donante(tab='directorio')}" onclick="cerrarWelcomeModal(); cambiarTabDonante('directorio', true); return false;" class="dt-welcome-mat__tile">
+                    <span class="slds-icon_container dt-welcome-mat__icon">
+                      <svg class="slds-icon slds-icon_small" style="fill: #706e6b;" aria-hidden="true">
+                        <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#company}"></use>
+                      </svg>
+                    </span>
+                    <div>
+                      <strong class="dt-welcome-mat__tile-title">Conocé los comedores verificados</strong>
+                      <span class="dt-welcome-mat__tile-desc">
+                        Revisá fotos, historia e historial de entregas certificadas de cada organización solidaria.
+                      </span>
+                    </div>
+                  </a>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 18px;">
+                  <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_brand" onclick="cerrarWelcomeModal()"
+                    style="min-height: 36px; padding: 0 18px; font-weight: 600; border-radius: 4px;">
+                    Comenzar mi primera donación
+                  </a>
                 </div>
               </div>
             </div>
           </div>
-
-          <!-- Footer -->
-          <footer class="slds-modal__footer" style="background: #f8fafc; display: flex; justify-content: space-between; align-items: center;">
-            <button type="button" class="slds-button slds-button_neutral" onclick="cerrarWelcomeModal()">
-              Explorar mi perfil
-            </button>
-            <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_brand" onclick="cerrarWelcomeModal()">
-              Comenzar mi primera donación →
-            </a>
-          </footer>
         </div>
       </section>
-      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10000; opacity: 0.6;"></div>
+      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10051; opacity: 0.6;" onclick="cerrarWelcomeModal()"></div>
     </div>
 
   </div>
@@ -1144,6 +1232,298 @@
     <script th:src="@{/js/donante-mapa.js}"></script>
 
     <script th:inline="javascript">
+      // ========================================================
+      // 1. GESTIÓN DE MODALES (PERFIL & ROADMAP DE BIENVENIDA)
+      // ========================================================
+      const donanteWelcomeUser = (/*[[${nombreUsuario}]]*/ 'donante') || 'donante';
+      const welcomeUserKey = 'donatrack_welcome_donante_' + String(donanteWelcomeUser).toLowerCase();
+
+      window.abrirPerfilModal = function () {
+        const modal = document.getElementById('modal-editar-perfil');
+        if (modal) modal.style.display = 'block';
+      };
+
+      window.cerrarPerfilModal = function () {
+        const modal = document.getElementById('modal-editar-perfil');
+        if (modal) modal.style.display = 'none';
+      };
+
+      function ensureWelcomeModalPortal() {
+        const modal = document.getElementById('welcome-roadmap-modal');
+        if (modal && modal.parentNode !== document.body) {
+          document.body.appendChild(modal);
+        }
+        return modal;
+      }
+
+      window.abrirWelcomeModal = function () {
+        const modal = ensureWelcomeModalPortal();
+        const chk = document.getElementById('welcome-no-mostrar');
+        try {
+          if (chk) chk.checked = (localStorage.getItem(welcomeUserKey) === 'true');
+        } catch (e) {}
+        if (modal) {
+          modal.removeAttribute('hidden');
+          modal.style.setProperty('display', 'block', 'important');
+        }
+      };
+
+      window.cerrarWelcomeModal = function () {
+        const modal = document.getElementById('welcome-roadmap-modal');
+        if (modal) {
+          modal.style.setProperty('display', 'none', 'important');
+          modal.setAttribute('hidden', '');
+        }
+        try {
+          localStorage.setItem(welcomeUserKey, 'true');
+        } catch (e) {}
+      };
+
+      // Escucha global de tecla Escape para cerrar modales
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+          const welcomeModal = document.getElementById('welcome-roadmap-modal');
+          if (welcomeModal && !welcomeModal.hasAttribute('hidden') && welcomeModal.style.display !== 'none' && typeof window.cerrarWelcomeModal === 'function') {
+            window.cerrarWelcomeModal();
+          }
+          const perfilModal = document.getElementById('modal-editar-perfil');
+          if (perfilModal && perfilModal.style.display !== 'none' && typeof window.cerrarPerfilModal === 'function') {
+            window.cerrarPerfilModal();
+          }
+        }
+      });
+
+      // ========================================================
+      // 2. CONTROL DE PESTAÑAS DEL PORTAL DONANTE (FASE 2)
+      // ========================================================
+      window.cambiarTabDonante = function (tabId, shouldPushState) {
+        const targetTab = tabId || 'resumen';
+        const tabs = ['resumen', 'seguimiento', 'causas', 'directorio'];
+        tabs.forEach(function (t) {
+          const panel = document.getElementById('tab-panel-' + t);
+          const btn = document.getElementById('tab-btn-' + t);
+          const isActive = (t === targetTab);
+          if (panel) {
+            panel.style.display = isActive ? 'block' : 'none';
+          }
+          if (btn) {
+            btn.setAttribute('tabindex', isActive ? '0' : '-1');
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            if (btn.parentElement) {
+              if (isActive) {
+                btn.parentElement.classList.add('slds-is-active');
+              } else {
+                btn.parentElement.classList.remove('slds-is-active');
+              }
+            }
+          }
+        });
+
+        if (targetTab === 'seguimiento') {
+          if (typeof window.inicializarOMostrarMapaDonante === 'function') {
+            window.inicializarOMostrarMapaDonante();
+          } else if (typeof window.refrescarMapaDonante === 'function') {
+            window.refrescarMapaDonante();
+          }
+        }
+
+        if (shouldPushState) {
+          const url = new URL(window.location.href);
+          if (targetTab === 'resumen') {
+            url.searchParams.delete('tab');
+          } else {
+            url.searchParams.set('tab', targetTab);
+          }
+          window.history.pushState({ tab: targetTab }, '', url.toString());
+        }
+
+        if (typeof window.sincronizarSidebarDonante === 'function') {
+          window.sincronizarSidebarDonante(targetTab);
+        }
+      };
+
+      // ========================================================
+      // 3. ORDENAMIENTO Y FILTRADO REACTIVO DE MIS DONACIONES (UX-05)
+      // ========================================================
+      window.ordenarDonaciones = function () {
+        const container = document.getElementById('lista-donaciones-container');
+        if (!container) return;
+        const ordenSelect = document.getElementById('orden-donaciones');
+        const criterio = ordenSelect ? ordenSelect.value : 'fecha-desc';
+
+        const cards = Array.from(container.querySelectorAll('.donacion-item-card'));
+        if (cards.length === 0) return;
+
+        cards.sort(function (a, b) {
+          if (criterio === 'fecha-desc' || criterio === 'fecha-asc') {
+            const fechaA = (a.getAttribute('data-fecha') || '').trim();
+            const fechaB = (b.getAttribute('data-fecha') || '').trim();
+            const comp = fechaA.localeCompare(fechaB);
+            return criterio === 'fecha-desc' ? -comp : comp;
+          } else if (criterio === 'producto-asc' || criterio === 'producto-desc') {
+            const prodA = (a.getAttribute('data-producto') || '').trim().toLowerCase();
+            const prodB = (b.getAttribute('data-producto') || '').trim().toLowerCase();
+            const comp = prodA.localeCompare(prodB);
+            return criterio === 'producto-desc' ? -comp : comp;
+          } else if (criterio === 'descripcion-asc' || criterio === 'descripcion-desc') {
+            const descA = (a.getAttribute('data-descripcion') || '').trim().toLowerCase();
+            const descB = (b.getAttribute('data-descripcion') || '').trim().toLowerCase();
+            const comp = descA.localeCompare(descB);
+            return criterio === 'descripcion-desc' ? -comp : comp;
+          }
+          return 0;
+        });
+
+        cards.forEach(function (card) {
+          container.appendChild(card);
+        });
+      };
+
+      window.filtrarMisDonaciones = function () {
+        const estadoSelect = document.getElementById('filtro-donacion-estado');
+        const subcatSelect = document.getElementById('filtro-donacion-subcategoria');
+        const busquedaInput = document.getElementById('filtro-donacion-busqueda');
+
+        const estadoFiltro = (estadoSelect ? estadoSelect.value : '').trim().toUpperCase();
+        const subcatFiltro = (subcatSelect ? subcatSelect.value : '').trim().toUpperCase();
+        const busquedaFiltro = (busquedaInput ? busquedaInput.value : '').trim().toLowerCase();
+
+        const cards = document.querySelectorAll('.donacion-item-card');
+        let visibles = 0;
+
+        cards.forEach(function (card) {
+          const cardEstado = (card.getAttribute('data-estado') || '').toUpperCase();
+          const cardSubcat = (card.getAttribute('data-subcategoria') || '').toUpperCase();
+          const cardSubcatGrupo = (card.getAttribute('data-subcategoria-grupo') || '').toUpperCase();
+          const cardBusqueda = (card.getAttribute('data-busqueda') || '').toLowerCase();
+
+          const coincideEstado = !estadoFiltro || cardEstado === estadoFiltro || (estadoFiltro === 'EN_DEPOSITO' && cardEstado.indexOf('DEPOSITO') !== -1);
+          const coincideSubcat = !subcatFiltro || cardSubcatGrupo === subcatFiltro || cardSubcat.indexOf(subcatFiltro) !== -1;
+          const coincideBusqueda = !busquedaFiltro || cardBusqueda.indexOf(busquedaFiltro) !== -1;
+
+          if (coincideEstado && coincideSubcat && coincideBusqueda) {
+            card.style.display = 'block';
+            visibles++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+
+        const emptyState = document.getElementById('donaciones-sin-resultados');
+        if (emptyState) {
+          emptyState.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
+        }
+      };
+
+      window.ordenarYFiltrarDonaciones = function () {
+        window.ordenarDonaciones();
+        window.filtrarMisDonaciones();
+      };
+
+      window.limpiarFiltrosDonaciones = function () {
+        const estadoSelect = document.getElementById('filtro-donacion-estado');
+        const subcatSelect = document.getElementById('filtro-donacion-subcategoria');
+        const ordenSelect = document.getElementById('orden-donaciones');
+        const busquedaInput = document.getElementById('filtro-donacion-busqueda');
+        if (estadoSelect) estadoSelect.value = '';
+        if (subcatSelect) subcatSelect.value = '';
+        if (ordenSelect) ordenSelect.value = 'fecha-desc';
+        if (busquedaInput) busquedaInput.value = '';
+        window.ordenarYFiltrarDonaciones();
+      };
+
+      // ========================================================
+      // 4. DIRECTORIO DE ORGANIZACIONES (UX-06)
+      // ========================================================
+      window.filtrarDirectorioBeneficiarias = function () {
+        const input = document.getElementById('buscador-directorio-input');
+        const query = (input ? input.value : '').trim().toLowerCase();
+        const cards = document.querySelectorAll('.directorio-ong-card');
+        let visibles = 0;
+
+        cards.forEach(function (card) {
+          const dataSearch = (card.getAttribute('data-search') || '').toLowerCase();
+          if (!query || dataSearch.indexOf(query) !== -1) {
+            card.style.display = 'flex';
+            visibles++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+
+        const emptyState = document.getElementById('directorio-sin-resultados');
+        if (emptyState) {
+          emptyState.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
+        }
+      };
+
+      // ========================================================
+      // 5. BUSCADOR DE CAUSAS ACTIVAS
+      // ========================================================
+      window.filtrarCausasActivas = function () {
+        const qInput = document.getElementById('buscador-causas-input');
+        const catSelect = document.getElementById('filtro-categoria-causas');
+        const query = (qInput ? qInput.value : '').trim().toLowerCase();
+        const cat = (catSelect ? catSelect.value : '').trim().toLowerCase();
+
+        const cards = document.querySelectorAll('.causa-ong-card');
+        let visibles = 0;
+        cards.forEach(function (card) {
+          const searchData = (card.getAttribute('data-search') || '').toLowerCase();
+          const catData = (card.getAttribute('data-cat') || '').toLowerCase();
+          const matchQuery = !query || searchData.indexOf(query) !== -1;
+          const matchCat = !cat || catData.indexOf(cat) !== -1;
+          if (matchQuery && matchCat) {
+            card.style.display = 'flex';
+            visibles++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+        const emptyMsg = document.getElementById('causas-sin-resultados');
+        if (emptyMsg) {
+          emptyMsg.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
+        }
+      };
+
+      // ========================================================
+      // 6. PAGINACIÓN DE INSIGNIAS (MÁX 3 POR VISTA)
+      // ========================================================
+      const BADGES_PER_PAGE = 3;
+      let currentBadgePage = 0;
+
+      function actualizarPaginacionBadges() {
+        const items = document.querySelectorAll('.donante-badge-item');
+        if (!items || items.length === 0) return;
+        const totalPages = Math.max(1, Math.ceil(items.length / BADGES_PER_PAGE));
+        if (currentBadgePage < 0) currentBadgePage = 0;
+        if (currentBadgePage >= totalPages) currentBadgePage = totalPages - 1;
+
+        const startIdx = currentBadgePage * BADGES_PER_PAGE;
+        const endIdx = startIdx + BADGES_PER_PAGE;
+
+        items.forEach(function (el, idx) {
+          el.style.display = (idx >= startIdx && idx < endIdx) ? 'flex' : 'none';
+        });
+
+        const indicator = document.getElementById('badges-page-indicator');
+        if (indicator) {
+          indicator.textContent = 'Página ' + (currentBadgePage + 1) + ' de ' + totalPages;
+        }
+        const prevBtn = document.getElementById('badges-prev-btn');
+        const nextBtn = document.getElementById('badges-next-btn');
+        if (prevBtn) prevBtn.disabled = (currentBadgePage === 0);
+        if (nextBtn) nextBtn.disabled = (currentBadgePage >= totalPages - 1);
+      }
+
+      window.cambiarPaginaBadges = function (delta) {
+        currentBadgePage += delta;
+        actualizarPaginacionBadges();
+      };
+
+      // ========================================================
+      // 7. INTERACTIVIDAD BLOBATAR (EYE TRACKING CON POINTER)
+      // ========================================================
       function initBlobatarInteractive() {
         const container = document.getElementById('blobatar-interactive');
         if (!container) return;
@@ -1263,89 +1643,15 @@
         initBlobatarInteractive();
       }
 
-      // Lógica de apertura/cierre de Modal Roadmap y Perfil
-      document.addEventListener('DOMContentLoaded', function () {
-        const isNuevo = /*[[${isNuevoUsuario}]]*/ false;
-        if (isNuevo && !localStorage.getItem('donatrack_welcome_seen')) {
-          const modal = document.getElementById('welcome-roadmap-modal');
-          if (modal) modal.style.display = 'block';
-        }
-
-        window.abrirWelcomeModal = function () {
-          const modal = document.getElementById('welcome-roadmap-modal');
-          if (modal) modal.style.display = 'block';
-        };
-
-        window.cerrarWelcomeModal = function () {
-          const modal = document.getElementById('welcome-roadmap-modal');
-          if (modal) modal.style.display = 'none';
-          localStorage.setItem('donatrack_welcome_seen', 'true');
-        };
-
-        window.abrirPerfilModal = function () {
-          const modal = document.getElementById('modal-editar-perfil');
-          if (modal) modal.style.display = 'block';
-        };
-
-        window.cerrarPerfilModal = function () {
-          const modal = document.getElementById('modal-editar-perfil');
-          if (modal) modal.style.display = 'none';
-        };
-
-        // Escucha de tecla Escape para cerrar modales
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape' || e.key === 'Esc') {
-            cerrarWelcomeModal();
-            cerrarPerfilModal();
+      // ========================================================
+      // 8. INICIALIZACIÓN DEL PANEL DONANTE AL CARGAR EL DOM
+      // ========================================================
+      function initPanelDonante() {
+        try {
+          if (localStorage.getItem(welcomeUserKey) !== 'true') {
+            window.abrirWelcomeModal();
           }
-        });
-
-        // ==================== CONTROL DE PESTAÑAS DEL DONANTE (FASE 2) ====================
-        window.cambiarTabDonante = function (tabId, shouldPushState) {
-          const targetTab = tabId || 'resumen';
-          const tabs = ['resumen', 'seguimiento', 'causas', 'directorio'];
-          tabs.forEach(function (t) {
-            const panel = document.getElementById('tab-panel-' + t);
-            const btn = document.getElementById('tab-btn-' + t);
-            const isActive = (t === targetTab);
-            if (panel) {
-              panel.style.display = isActive ? 'block' : 'none';
-            }
-            if (btn) {
-              btn.setAttribute('tabindex', isActive ? '0' : '-1');
-              btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-              if (btn.parentElement) {
-                if (isActive) {
-                  btn.parentElement.classList.add('slds-is-active');
-                } else {
-                  btn.parentElement.classList.remove('slds-is-active');
-                }
-              }
-            }
-          });
-
-          if (targetTab === 'seguimiento') {
-            if (typeof window.inicializarOMostrarMapaDonante === 'function') {
-              window.inicializarOMostrarMapaDonante();
-            } else if (typeof window.refrescarMapaDonante === 'function') {
-              window.refrescarMapaDonante();
-            }
-          }
-
-          if (shouldPushState) {
-            const url = new URL(window.location.href);
-            if (targetTab === 'resumen') {
-              url.searchParams.delete('tab');
-            } else {
-              url.searchParams.set('tab', targetTab);
-            }
-            window.history.pushState({ tab: targetTab }, '', url.toString());
-          }
-
-          if (typeof window.sincronizarSidebarDonante === 'function') {
-            window.sincronizarSidebarDonante(targetTab);
-          }
-        };
+        } catch (e) {}
 
         // Protección de Formulario Perfil con Modal Spinner SLDS (FASE 3)
         if (window.DonaTrackForms) {
@@ -1355,127 +1661,18 @@
           );
         }
 
-        // ==================== FILTRADO REACTIVO DE MIS DONACIONES (UX-05) ====================
-        window.filtrarMisDonaciones = function () {
-          const estadoSelect = document.getElementById('filtro-donacion-estado');
-          const subcatSelect = document.getElementById('filtro-donacion-subcategoria');
-          const busquedaInput = document.getElementById('filtro-donacion-busqueda');
-
-          const estadoFiltro = (estadoSelect ? estadoSelect.value : '').trim().toUpperCase();
-          const subcatFiltro = (subcatSelect ? subcatSelect.value : '').trim().toLowerCase();
-          const busquedaFiltro = (busquedaInput ? busquedaInput.value : '').trim().toLowerCase();
-
-          const cards = document.querySelectorAll('.donacion-item-card');
-          let visibles = 0;
-
-          cards.forEach(function (card) {
-            const cardEstado = (card.getAttribute('data-estado') || '').toUpperCase();
-            const cardSubcat = (card.getAttribute('data-subcategoria') || '').toLowerCase();
-            const cardBusqueda = (card.getAttribute('data-busqueda') || '').toLowerCase();
-
-            const coincideEstado = !estadoFiltro || cardEstado === estadoFiltro || (estadoFiltro === 'EN_DEPOSITO' && cardEstado.indexOf('DEPOSITO') !== -1);
-            const coincideSubcat = !subcatFiltro || cardSubcat.indexOf(subcatFiltro) !== -1;
-            const coincideBusqueda = !busquedaFiltro || cardBusqueda.indexOf(busquedaFiltro) !== -1;
-
-            if (coincideEstado && coincideSubcat && coincideBusqueda) {
-              card.style.display = 'block';
-              visibles++;
-            } else {
-              card.style.display = 'none';
-            }
-          });
-
-          const emptyState = document.getElementById('donaciones-sin-resultados');
-          if (emptyState) {
-            emptyState.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
-          }
-        };
-
-        // ==================== DIRECTORIO DE ORGANIZACIONES (UX-06) ====================
-        window.filtrarDirectorioBeneficiarias = function () {
-          const input = document.getElementById('buscador-directorio-input');
-          const query = (input ? input.value : '').trim().toLowerCase();
-          const cards = document.querySelectorAll('.directorio-ong-card');
-          let visibles = 0;
-
-          cards.forEach(function (card) {
-            const dataSearch = (card.getAttribute('data-search') || '').toLowerCase();
-            if (!query || dataSearch.indexOf(query) !== -1) {
-              card.style.display = 'flex';
-              visibles++;
-            } else {
-              card.style.display = 'none';
-            }
-          });
-
-          const emptyState = document.getElementById('directorio-sin-resultados');
-          if (emptyState) {
-            emptyState.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
-          }
-        };
-
-        // ==================== BUSCADOR DE CAUSAS ACTIVAS ====================
-        window.filtrarCausasActivas = function () {
-          const qInput = document.getElementById('buscador-causas-input');
-          const catSelect = document.getElementById('filtro-categoria-causas');
-          const query = (qInput ? qInput.value : '').trim().toLowerCase();
-          const cat = (catSelect ? catSelect.value : '').trim().toLowerCase();
-
-          const cards = document.querySelectorAll('.causa-ong-card');
-          let visibles = 0;
-          cards.forEach(function (card) {
-            const searchData = (card.getAttribute('data-search') || '').toLowerCase();
-            const catData = (card.getAttribute('data-cat') || '').toLowerCase();
-            const matchQuery = !query || searchData.indexOf(query) !== -1;
-            const matchCat = !cat || catData.indexOf(cat) !== -1;
-            if (matchQuery && matchCat) {
-              card.style.display = 'flex';
-              visibles++;
-            } else {
-              card.style.display = 'none';
-            }
-          });
-          const emptyMsg = document.getElementById('causas-sin-resultados');
-          if (emptyMsg) {
-            emptyMsg.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
-          }
-        };
-
-        // ==================== PAGINACIÓN DE INSIGNIAS (MÁX 3 POR VISTA) ====================
-        const BADGES_PER_PAGE = 3;
-        let currentBadgePage = 0;
-
-        function actualizarPaginacionBadges() {
-          const items = document.querySelectorAll('.donante-badge-item');
-          if (!items || items.length === 0) return;
-          const totalPages = Math.max(1, Math.ceil(items.length / BADGES_PER_PAGE));
-          if (currentBadgePage < 0) currentBadgePage = 0;
-          if (currentBadgePage >= totalPages) currentBadgePage = totalPages - 1;
-
-          const startIdx = currentBadgePage * BADGES_PER_PAGE;
-          const endIdx = startIdx + BADGES_PER_PAGE;
-
-          items.forEach(function (el, idx) {
-            el.style.display = (idx >= startIdx && idx < endIdx) ? 'flex' : 'none';
-          });
-
-          const indicator = document.getElementById('badges-page-indicator');
-          if (indicator) {
-            indicator.textContent = 'Página ' + (currentBadgePage + 1) + ' de ' + totalPages;
-          }
-          const prevBtn = document.getElementById('badges-prev-btn');
-          const nextBtn = document.getElementById('badges-next-btn');
-          if (prevBtn) prevBtn.disabled = (currentBadgePage === 0);
-          if (nextBtn) nextBtn.disabled = (currentBadgePage >= totalPages - 1);
-        }
-
-        window.cambiarPaginaBadges = function (delta) {
-          currentBadgePage += delta;
-          actualizarPaginacionBadges();
-        };
-
         actualizarPaginacionBadges();
-      });
+
+        if (typeof window.ordenarDonaciones === 'function') {
+          window.ordenarDonaciones();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPanelDonante);
+      } else {
+        initPanelDonante();
+      }
     </script>
   </th:block>
 

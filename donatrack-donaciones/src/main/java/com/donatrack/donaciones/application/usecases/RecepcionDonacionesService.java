@@ -49,14 +49,21 @@ public class RecepcionDonacionesService implements RecepcionDonacionesUseCase {
             .buscarPorId(idDonante)
             .orElseGet(
                 () -> {
+                  boolean esAnonimo =
+                      "a0000000-0000-4000-8000-000000000000"
+                          .equalsIgnoreCase(idDonante.toString());
                   com.donatrack.donaciones.domain.entities.persona.PersonaHumana nueva =
                       new com.donatrack.donaciones.domain.entities.persona.PersonaHumana(
-                          "donante-" + idDonante.toString().substring(0, 8) + "@donatrack.org",
+                          esAnonimo
+                              ? "anonimo@donatrack.org"
+                              : "donante-"
+                                  + idDonante.toString().substring(0, 8)
+                                  + "@donatrack.org",
                           null,
                           null,
                           null,
                           "Donante",
-                          "Solidario",
+                          esAnonimo ? "Anónimo" : "Solidario",
                           30);
                   nueva.setId(idDonante);
                   Donante rolDonante = new Donante();
@@ -72,14 +79,26 @@ public class RecepcionDonacionesService implements RecepcionDonacionesUseCase {
         personaRepository
             .buscarPorId(idAdmin)
             .or(() -> personaRepository.buscarPorId(DEFAULT_ADMIN_UUID))
-            .orElseThrow(() -> new IllegalArgumentException("Administrador no encontrado"));
+            .orElse(null);
+
+    String usuarioAdminIdStr =
+        adminPersona != null
+            ? adminPersona.getId().toString()
+            : (idAdmin != null ? idAdmin.toString() : "ADMIN");
 
     Donante donante =
         donantePersona.getRoles().stream()
             .filter(r -> r instanceof Donante)
             .map(r -> (Donante) r)
             .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("La persona no tiene rol Donante"));
+            .orElseGet(() -> {
+              Donante nuevoDonante = new Donante();
+              if (!donantePersona.agregarRol(nuevoDonante)) {
+                donantePersona.getRoles().add(nuevoDonante);
+              }
+              personaRepository.guardar(donantePersona);
+              return nuevoDonante;
+            });
 
     // 2. Mapear DTOs a Entidades de Dominio
     List<Bien> bienesBrutos =
@@ -88,13 +107,13 @@ public class RecepcionDonacionesService implements RecepcionDonacionesUseCase {
     // 3. Crear acta de Recepción (Entidad)
     DonacionOriginal recepcion =
         new DonacionOriginal(
-            "Carga de donación original", donante, requestDTO.idAdministrador().toString());
+            "Carga de donación original", donante, usuarioAdminIdStr);
 
     // 4. Procesar Carga Inicial delegando en la entidad DonacionOriginal
     recepcion.segmentarBienes(bienesBrutos, procesadorCargaInicial);
 
     // Registrar historial de estado inicial (EN_DEPOSITO) en cada donación segmentada
-    String usuarioIdStr = requestDTO.idAdministrador().toString();
+    String usuarioIdStr = usuarioAdminIdStr;
     recepcion
         .getDonacionesSegmentadas()
         .forEach(

@@ -31,7 +31,7 @@
             </h2>
           </div>
           <div class="slds-no-flex">
-            <button class="slds-button slds-button_brand" onclick="abrirModalChofer()">
+            <button type="button" class="slds-button slds-button_brand" onclick="abrirModalChofer()">
               <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
                 <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#add}"></use>
               </svg>Registrar Nuevo Chofer
@@ -64,18 +64,19 @@
               <tr class="slds-hint-parent" th:each="chofer : ${choferes}">
                 <th scope="row" data-label="Legajo">
                   <div class="slds-truncate">
-                    <strong style="color: #0176d3;" th:text="${chofer.legajo}">CH-001</strong>
+                    <strong class="dt-highlight-code" th:text="${chofer.legajo}">CH-001</strong>
                   </div>
                 </th>
                 <td data-label="Nombre y Apellido">
                   <div class="slds-truncate" th:text="${chofer.nombre} + (${chofer.apellido != null ? ' ' + chofer.apellido : ''})">Juan Pérez</div>
                 </td>
                 <td data-label="Teléfono">
-                  <div class="slds-truncate" th:text="${chofer.telefono}">+54 11 4455-6677</div>
+                  <div class="slds-truncate" th:text="${chofer.telefono != null and not #strings.isEmpty(chofer.telefono) ? chofer.telefono : '—'}">+54 11 4455-6677</div>
                 </td>
                 <td style="text-align: right;">
                   <form th:action="@{/app/admin/choferes/{leg}/eliminar(leg=${chofer.legajo})}" method="post" style="display: inline;"
-                        onsubmit="return confirm('¿Seguro que deseas eliminar este chofer?');">
+                        th:attr="data-legajo=${chofer.legajo}"
+                        onsubmit="return confirm('¿Seguro que deseas dar de baja al chofer con legajo ' + this.getAttribute('data-legajo') + '?');">
                     <button type="submit" class="slds-button slds-button_text-destructive" style="font-size: 0.85rem;">
                       Eliminar
                     </button>
@@ -83,7 +84,7 @@
                 </td>
               </tr>
               <tr th:if="${#lists.isEmpty(choferes)}">
-                <td colspan="4" class="slds-text-align_center slds-p-around_medium" style="color: #706e6b;">
+                <td colspan="4" class="slds-text-align_center slds-p-around_medium slds-text-color_weak">
                   No hay choferes registrados en el sistema logístico. Hacé clic en "Registrar Nuevo Chofer".
                 </td>
               </tr>
@@ -121,7 +122,12 @@
                 </label>
                 <div class="slds-form-element__control">
                   <input type="text" id="legajo" th:field="*{legajo}" required
-                         placeholder="Ej: CH-101" class="slds-input" />
+                         maxlength="7" pattern="^CH-\d{3,4}$"
+                         title="Formato requerido: CH-XXX (ej: CH-101)"
+                         placeholder="Ej: CH-101" class="slds-input" style="text-transform: uppercase;" />
+                </div>
+                <div id="legajo-help" class="slds-form-element__help" style="font-size: 0.75rem; color: #64748b;">
+                  Formato requerido: <strong>CH-XXX</strong> (ej: CH-101).
                 </div>
               </div>
 
@@ -150,8 +156,13 @@
                   <abbr class="slds-required" title="requerido">* </abbr>Teléfono / Celular
                 </label>
                 <div class="slds-form-element__control">
-                  <input type="tel" id="telefono" th:field="*{telefono}" required
-                         placeholder="Ej: +54 11 5566-7788" class="slds-input" />
+                  <input type="tel" id="telefono" th:field="*{telefono}" required autocomplete="tel"
+                         maxlength="20" pattern="^\+54 (?:9 )?\d{2,4} \d{2,4}-\d{4}$"
+                         title="Formato argentino con código de área (ej: +54 9 11 5566-7788 o +54 9 351 455-6677)"
+                         placeholder="Ej: +54 9 11 5566-7788 o +54 9 351 455-6677" class="slds-input" />
+                </div>
+                <div id="telefono-chofer-help" class="slds-form-element__help" style="font-size: 0.75rem; color: #64748b;">
+                  Cualquier provincia de Argentina: <strong>+54 9 [cód. área] XXXX-XXXX</strong>.
                 </div>
               </div>
 
@@ -174,7 +185,7 @@
 
   </div>
 
-  <div id="extra-scripts">
+  <th:block id="extra-scripts">
     <script>
       function abrirModalChofer() {
         var el = document.getElementById('modal-chofer-container');
@@ -187,8 +198,56 @@
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') cerrarModalChofer();
       });
+
+      function formatLegajo(raw, isDelete) {
+        var trimmed = String(raw || '').toUpperCase().trim();
+        if (!trimmed) return '';
+        if (isDelete && /^CH-?$/.test(trimmed)) return '';
+        var digits = trimmed.replace(/\D/g, '').slice(0, 4);
+        if (!digits) {
+          return trimmed.replace(/[^A-Z0-9-]/g, '').slice(0, 7);
+        }
+        return 'CH-' + digits;
+      }
+
+      function formatPhoneArg(raw) {
+        var trimmed = String(raw || '').trim();
+        if (!trimmed) return '';
+        if (/^\+54 (?:9 )?\d{2,4} \d{2,4}-\d{4}$/.test(trimmed)) return trimmed;
+        var d = trimmed.replace(/\D/g, '');
+        if (d.indexOf('549') === 0 && d.length >= 13) d = d.slice(3, 13);
+        else if (d.indexOf('54') === 0 && d.length >= 12) d = d.slice(2, 12);
+        else if (d.indexOf('0') === 0 && d.length >= 11) d = d.slice(1, 11);
+        if (d.length === 8) return '+54 9 11 ' + d.slice(0, 4) + '-' + d.slice(4);
+        if (d.length === 10) {
+          if (d.indexOf('11') === 0) return '+54 9 11 ' + d.slice(2, 6) + '-' + d.slice(6);
+          return '+54 9 ' + d.slice(0, 3) + ' ' + d.slice(3, 6) + '-' + d.slice(6);
+        }
+        return trimmed;
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        try {
+          if (new URLSearchParams(window.location.search).get('nuevo') === 'true') {
+            abrirModalChofer();
+          }
+        } catch (e) {}
+        var legajoInput = document.getElementById('legajo');
+        if (legajoInput) {
+          legajoInput.addEventListener('input', function(e) {
+            var isDel = e && e.inputType && e.inputType.indexOf('delete') === 0;
+            legajoInput.value = formatLegajo(legajoInput.value, isDel);
+          });
+        }
+        var telInput = document.getElementById('telefono');
+        if (telInput) {
+          telInput.addEventListener('blur', function() {
+            telInput.value = formatPhoneArg(telInput.value);
+          });
+        }
+      });
     </script>
-  </div>
+  </th:block>
 </body>
 </html>
 

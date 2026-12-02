@@ -35,9 +35,11 @@ public class AuthService {
   }
 
   public TokenResponse login(LoginRequest request) {
+    String identificador = request.username().trim().toLowerCase();
     Usuario usuario =
         usuarioRepository
-            .findByUsername(request.username().trim().toLowerCase())
+            .findByUsername(identificador)
+            .or(() -> usuarioRepository.findByEmail(identificador))
             .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
 
     if (!passwordEncoder.matches(request.password(), usuario.getPassword())) {
@@ -134,7 +136,7 @@ public class AuthService {
     usuario.setPassword(passwordEncoder.encode("password123"));
     usuarioRepository.save(usuario);
     log.info(
-        "Contraseña del usuario {} ({}) restablecida a 'password123' por el Administrador",
+        "Contraseña del usuario {} ({}) restablecida por el Administrador",
         usuario.getUsername(),
         usuario.getEmail());
   }

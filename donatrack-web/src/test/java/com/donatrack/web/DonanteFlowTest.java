@@ -376,10 +376,46 @@ class DonanteFlowTest {
           .andExpect(status().is3xxRedirection())
           .andExpect(redirectedUrl("/app/donante?tab=seguimiento"))
           .andExpect(flash().attributeExists("flashOk"))
-          .andExpect(flash().attribute("flashOk", containsString("Sumaste +10 puntos")));
+          .andExpect(
+              flash()
+                  .attribute(
+                      "flashOk",
+                      allOf(
+                          containsString("#DT-"),
+                          containsString("registrada con éxito"),
+                          containsString("Medrano 951, CABA"))));
 
       verify(donacionesGateway, times(1)).crearRecepcion(any());
       verify(incentivosGateway, times(1)).registrarActividad(eq(donantePersonaId), any());
+    }
+
+    @Test
+    @DisplayName(
+        "POST /app/donante/donaciones con depositoDestino=utn-lugano refleja UTN Lugano (Mozart 2300) en flashOk")
+    void testCrearDonacionEnDepositoUtnLugano() throws Exception {
+      UUID donacionGenId = UUID.randomUUID();
+      when(donacionesGateway.crearRecepcion(any()))
+          .thenReturn(Map.of("id", donacionGenId.toString()));
+
+      mockMvc
+          .perform(
+              post("/app/donante/donaciones")
+                  .principal(donanteAuth)
+                  .param("descripcion", "Frazadas de invierno")
+                  .param("cantidad", "5")
+                  .param("unidadMedicion", "UNIDADES")
+                  .param("nombreSubcategoria", "Ropa y Abrigo")
+                  .param("modalidadEntrega", "DEPOSITO")
+                  .param("depositoDestino", "utn-lugano"))
+          .andExpect(status().is3xxRedirection())
+          .andExpect(redirectedUrl("/app/donante?tab=seguimiento"))
+          .andExpect(
+              flash()
+                  .attribute(
+                      "flashOk",
+                      allOf(
+                          containsString("UTN FRBA Campus Lugano"),
+                          containsString("Mozart 2300, CABA"))));
     }
 
     @Test
@@ -405,7 +441,7 @@ class DonanteFlowTest {
               flash()
                   .attribute(
                       "flashError",
-                      containsString("El microservicio de donaciones está iniciando en la nube.")));
+                      "No se pudo registrar la donación. Por favor, intentá nuevamente más tarde."));
     }
 
     @Test
@@ -430,7 +466,7 @@ class DonanteFlowTest {
               flash()
                   .attribute(
                       "flashError",
-                      containsString("El microservicio de donaciones tardó en responder.")));
+                      "No se pudo registrar la donación. Por favor, intentá nuevamente más tarde."));
     }
 
     @Test
@@ -451,7 +487,59 @@ class DonanteFlowTest {
                   .param("nombreSubcategoria", "Educación"))
           .andExpect(status().is3xxRedirection())
           .andExpect(redirectedUrl("/app/donante?tab=seguimiento"))
-          .andExpect(flash().attribute("flashOk", containsString("#DT-REC-")));
+          .andExpect(
+              flash()
+                  .attribute(
+                      "flashOk",
+                      allOf(
+                          containsString("#DT-"),
+                          containsString("registrada con éxito"),
+                          containsString("Medrano 951, CABA"))));
+    }
+
+    @Test
+    @DisplayName(
+        "GET /app/donante?tab=seguimiento normaliza subcategoriaGrupo y misiones enriquecidas")
+    void testPanelNormalizaSubcategoriaYMisiones() throws Exception {
+      when(incentivosGateway.obtenerMetricas(donantePersonaId)).thenReturn(Collections.emptyMap());
+      when(incentivosGateway.obtenerInsignias(donantePersonaId))
+          .thenReturn(Collections.emptyList());
+      when(incentivosGateway.obtenerMisiones(donantePersonaId))
+          .thenReturn(
+              List.of(
+                  Map.of(
+                      "nombre", "Primer Impacto",
+                      "tipoMetrica", "DONACIONES_EXITOSAS",
+                      "objetivo", 1,
+                      "valorActual", 1,
+                      "porcentaje", 100,
+                      "faltante", 0,
+                      "completada", true)));
+      when(donacionesGateway.listarDonaciones(null, donantePersonaId))
+          .thenReturn(
+              List.of(
+                  Map.of(
+                      "id",
+                      UUID.randomUUID().toString(),
+                      "descripcion",
+                      "Frazadas de invierno",
+                      "cantidad",
+                      4,
+                      "unidad",
+                      "UNIDADES",
+                      "subcategoria",
+                      Map.of("nombre", "Ropa de Abrigo"),
+                      "estado",
+                      "EN_DEPOSITO")));
+
+      mockMvc
+          .perform(get("/app/donante").param("tab", "seguimiento").principal(donanteAuth))
+          .andExpect(status().isOk())
+          .andExpect(
+              model().attribute("misDonaciones", hasItem(hasEntry("subcategoriaGrupo", "ABRIGO"))))
+          .andExpect(model().attribute("misiones", hasItem(hasEntry("unidadLabel", "aportes"))))
+          .andExpect(model().attribute("misiones", hasItem(hasEntry("porcentaje", 100))))
+          .andExpect(model().attribute("misiones", hasItem(hasEntry("completada", true))));
     }
   }
 }

@@ -31,7 +31,7 @@
             </h2>
           </div>
           <div class="slds-no-flex">
-            <button class="slds-button slds-button_brand" onclick="abrirModalCamion()">
+            <button type="button" class="slds-button slds-button_brand" onclick="abrirModalCamion()">
               <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
                 <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#add}"></use>
               </svg>Registrar Nuevo Camión
@@ -67,7 +67,7 @@
               <tr class="slds-hint-parent" th:each="camion : ${camiones}">
                 <th scope="row" data-label="Patente">
                   <div class="slds-truncate">
-                    <strong style="color: #0176d3;" th:text="${camion.patente}">AB123CD</strong>
+                    <strong class="dt-highlight-code" th:text="${camion.patente}">AB123CD</strong>
                   </div>
                 </th>
                 <td data-label="Capacidad Volumen">
@@ -81,7 +81,8 @@
                 </td>
                 <td style="text-align: right;">
                   <form th:action="@{/app/admin/camiones/{p}/eliminar(p=${camion.patente})}" method="post" style="display: inline;"
-                        onsubmit="return confirm('¿Seguro que deseas eliminar este camión?');">
+                        th:attr="data-patente=${camion.patente}"
+                        onsubmit="return confirm('¿Seguro que deseas dar de baja el camión ' + this.getAttribute('data-patente') + ' de la flota?');">
                     <button type="submit" class="slds-button slds-button_text-destructive" style="font-size: 0.85rem;">
                       Eliminar
                     </button>
@@ -89,7 +90,7 @@
                 </td>
               </tr>
               <tr th:if="${#lists.isEmpty(camiones)}">
-                <td colspan="5" class="slds-text-align_center slds-p-around_medium" style="color: #706e6b;">
+                <td colspan="5" class="slds-text-align_center slds-p-around_medium slds-text-color_weak">
                   No hay camiones registrados en la base de datos de Logística. Hacé clic en "Registrar Nuevo Camión".
                 </td>
               </tr>
@@ -100,7 +101,7 @@
 
       <footer class="slds-card__footer slds-grid slds-grid_align-spread">
         <span class="slds-text-body_small" th:text="'Total de unidades en flota: ' + ${#lists.size(camiones)}">Total: 0</span>
-        <span class="slds-text-body_small" style="color: #706e6b;">Persistencia en MongoDB Atlas (donatrack_logistica)</span>
+        <span class="slds-text-body_small" style="color: #706e6b;">Registro de flota operativa DonaTrack</span>
       </footer>
 
     </article>
@@ -124,20 +125,48 @@
             <div class="slds-modal__content slds-p-around_medium" id="modal-content-camion">
               
               <div class="slds-form-element slds-m-bottom_medium">
-                <label class="slds-form-element__label" for="patente">
-                  <abbr class="slds-required" title="requerido">* </abbr>Patente
-                </label>
-                <div class="slds-form-element__control">
-                  <input type="text" id="patente" name="patente" th:field="*{patente}" required class="slds-input" placeholder="Ej: EE555FF" />
+                <span class="dt-tooltip-inline">
+                  <label class="slds-form-element__label" for="patente" style="margin-bottom: 0;">
+                    <abbr class="slds-required" title="requerido">* </abbr>Patente
+                  </label>
+                  <button type="button" class="dt-help-icon-btn"
+                          interestfor="tip-camion-patente" popovertarget="tip-camion-patente" popovertargetaction="show"
+                          aria-label="Ayuda sobre formato de patente">
+                    <svg aria-hidden="true"><use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#info}"></use></svg>
+                  </button>
+                  <div id="tip-camion-patente" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+                    <div class="slds-popover__body">Escribí la patente sin espacios ni guiones. Formato admitido: AAA123 o AA123BB.</div>
+                  </div>
+                </span>
+                <div class="slds-form-element__control slds-m-top_xxx-small">
+                  <input type="text" id="patente" name="patente" th:field="*{patente}" required
+                         maxlength="7"
+                         pattern="^([A-Za-z]{3}[0-9]{3}|[A-Za-z]{2}[0-9]{3}[A-Za-z]{2})$"
+                         title="Formato admitido: AAA123 o AA123BB"
+                         class="slds-input" placeholder="Ej: AAA123 o AA123BB"
+                         style="text-transform: uppercase;" />
+                </div>
+                <div id="patente-help" class="slds-form-element__help dt-help-neutral" style="font-size: 0.76rem;">
+                  Formato admitido: <strong>AAA123</strong> o <strong>AA123BB</strong>.
                 </div>
               </div>
 
               <div class="slds-form-element slds-m-bottom_medium">
-                <label class="slds-form-element__label" for="capacidadVolumen">
-                  <abbr class="slds-required" title="requerido">* </abbr>Capacidad de Volumen (m³)
-                </label>
-                <div class="slds-form-element__control">
-                  <input type="number" step="0.1" id="capacidadVolumen" name="capacidadVolumen" th:field="*{capacidadVolumen}" required class="slds-input" placeholder="Ej: 25.0" />
+                <span class="dt-tooltip-inline">
+                  <label class="slds-form-element__label" for="capacidadVolumen" style="margin-bottom: 0;">
+                    <abbr class="slds-required" title="requerido">* </abbr>Capacidad de Volumen (m³)
+                  </label>
+                  <button type="button" class="dt-help-icon-btn"
+                          interestfor="tip-camion-volumen" popovertarget="tip-camion-volumen" popovertargetaction="show"
+                          aria-label="Ayuda sobre capacidad de volumen">
+                    <svg aria-hidden="true"><use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#info}"></use></svg>
+                  </button>
+                  <div id="tip-camion-volumen" popover="hint" role="tooltip" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left dt-slds-tooltip">
+                    <div class="slds-popover__body">El planificador de rutas usa este volumen junto al peso máximo para calcular cuántos lotes entran en cada viaje.</div>
+                  </div>
+                </span>
+                <div class="slds-form-element__control slds-m-top_xxx-small">
+                  <input type="number" step="0.1" min="0.1" id="capacidadVolumen" name="capacidadVolumen" th:field="*{capacidadVolumen}" required class="slds-input" placeholder="Ej: 25.0" />
                 </div>
               </div>
 
@@ -146,7 +175,7 @@
                   <abbr class="slds-required" title="requerido">* </abbr>Altura Máxima (m)
                 </label>
                 <div class="slds-form-element__control">
-                  <input type="number" step="0.1" id="altura" name="altura" th:field="*{altura}" required class="slds-input" placeholder="Ej: 3.5" />
+                  <input type="number" step="0.1" min="0.5" max="5.0" id="altura" name="altura" th:field="*{altura}" required class="slds-input" placeholder="Ej: 3.5" />
                 </div>
               </div>
 
@@ -155,7 +184,7 @@
                   <abbr class="slds-required" title="requerido">* </abbr>Capacidad de Carga (kg)
                 </label>
                 <div class="slds-form-element__control">
-                  <input type="number" step="0.1" id="capacidadCarga" name="capacidadCarga" th:field="*{capacidadCarga}" required class="slds-input" placeholder="Ej: 4500.0" />
+                  <input type="number" step="1" min="50" id="capacidadCarga" name="capacidadCarga" th:field="*{capacidadCarga}" required class="slds-input" placeholder="Ej: 4500" />
                 </div>
               </div>
 
@@ -180,6 +209,10 @@
   <th:block id="extra-scripts">
     <script>
       function abrirModalCamion() {
+        ['capacidadVolumen', 'altura', 'capacidadCarga'].forEach(function (id) {
+          var inp = document.getElementById(id);
+          if (inp && (inp.value === '0.0' || inp.value === '0')) inp.value = '';
+        });
         var el = document.getElementById('modal-camion');
         if (el) el.style.display = 'block';
       }
@@ -189,6 +222,33 @@
       }
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') cerrarModalCamion();
+      });
+
+      document.addEventListener('DOMContentLoaded', function() {
+        try {
+          if (new URLSearchParams(window.location.search).get('nuevo') === 'true') {
+            abrirModalCamion();
+          }
+        } catch (e) {}
+        var patInput = document.getElementById('patente');
+        var patHelp = document.getElementById('patente-help');
+        if (patInput) {
+          patInput.addEventListener('input', function() {
+            var clean = patInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 7);
+            patInput.value = clean;
+            if (!patHelp) return;
+            if (!clean) {
+              patHelp.innerHTML = 'Formato admitido: <strong>AAA123</strong> o <strong>AA123BB</strong>.';
+              patHelp.className = 'slds-form-element__help dt-help-neutral';
+            } else if (/^([A-Z]{3}[0-9]{3}|[A-Z]{2}[0-9]{3}[A-Z]{2})$/.test(clean)) {
+              patHelp.innerHTML = '✓ Patente válida (' + clean + ').';
+              patHelp.className = 'slds-form-element__help dt-help-valid';
+            } else {
+              patHelp.innerHTML = 'Formato admitido: <strong>AAA123</strong> o <strong>AA123BB</strong>.';
+              patHelp.className = 'slds-form-element__help dt-help-invalid';
+            }
+          });
+        }
       });
     </script>
   </th:block>

@@ -1,8 +1,10 @@
 package com.donatrack.web.controller.api;
 
+import com.donatrack.web.dto.DepositoDTO;
 import com.donatrack.web.dto.PuntoMapaPublicoDTO;
 import com.donatrack.web.gateway.DonacionesGateway;
 import com.donatrack.web.service.CacheResilienteService;
+import com.donatrack.web.service.DepositosCatalogo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,17 +26,22 @@ public class PublicApiController {
     this.donacionesGateway = donacionesGateway;
   }
 
+  @GetMapping("/depositos")
+  public ResponseEntity<List<DepositoDTO>> obtenerDepositosDisponibles() {
+    return ResponseEntity.ok(DepositosCatalogo.listarDisponibles());
+  }
+
   @GetMapping("/mapa-entregas")
   public ResponseEntity<List<PuntoMapaPublicoDTO>> obtenerPuntosMapa() {
     List<PuntoMapaPublicoDTO> puntos = new ArrayList<>();
 
-    // 1. Puntos de Acopio Operativos de DonaTrack (Azul)
+    // 1. Puntos de Recepción Operativos de DonaTrack (Azul)
     puntos.add(
         new PuntoMapaPublicoDTO(
             "blue",
             -34.6037,
             -58.3816,
-            "Punto de acopio — Centro",
+            "Punto de recepción — Centro",
             "Recepción y clasificación de alimentos no perecederos.",
             "DonaTrack Hub Centro",
             "Alimentos · Ropa",
@@ -47,7 +54,7 @@ public class PublicApiController {
             "blue",
             -34.5942,
             -58.4623,
-            "Punto de acopio — Oeste",
+            "Punto de recepción — Oeste",
             "Centro logístico para ropa, abrigo y mobiliario clasificado.",
             "DonaTrack Hub Oeste",
             "Ropa · Mobiliario",
@@ -124,7 +131,7 @@ public class PublicApiController {
 
     // 3. Entregas Reales Auditadas (Naranja)
     List<Map<String, Object>> rutas = cacheResilienteService.obtenerRutasConCache();
-    boolean tieneEntregasDinamicas = false;
+    java.util.Map<String, PuntoMapaPublicoDTO> entregasMap = new java.util.LinkedHashMap<>();
 
     if (rutas != null) {
       for (Map<String, Object> ruta : rutas) {
@@ -144,18 +151,28 @@ public class PublicApiController {
               if (coord.get("longitud") instanceof Number nLng) lng = nLng.doubleValue();
             }
 
+            String calleStr = "";
+            String alturaStr = "";
+            String localidadStr = "";
             String destinoOrg = "Hogar / Comedor Social";
             if (parada.get("direccion") instanceof Map<?, ?> dir) {
               Object calle = dir.get("calle");
               Object altura = dir.get("altura");
               Object localidad = dir.get("localidad");
+              calleStr = calle != null ? calle.toString() : "";
+              alturaStr = altura != null ? altura.toString().replaceAll("\\.0$", "") : "";
+              localidadStr = localidad != null ? localidad.toString() : "";
               destinoOrg =
                   String.format(
                       "%s %s, %s",
-                      calle != null ? calle : "Destino",
-                      altura != null ? altura : "S/N",
-                      localidad != null ? localidad : "CABA");
+                      !calleStr.isBlank() ? calleStr : "Destino",
+                      !alturaStr.isBlank() ? alturaStr : "S/N",
+                      !localidadStr.isBlank() ? localidadStr : "CABA");
             }
+
+            double[] coordsFinales = resolverCoordenadas(calleStr, alturaStr, localidadStr, lat, lng);
+            lat = coordsFinales[0];
+            lng = coordsFinales[1];
 
             if (parada.get("entregas") instanceof List<?> entregas) {
               for (Object eObj : entregas) {
@@ -167,27 +184,42 @@ public class PublicApiController {
 
                 String clean = idEntrega.replace("-", "").toUpperCase();
                 String shortCode = clean.length() >= 4 ? clean.substring(0, 4) : clean;
-                String fotoUrl = null;
+                String s3Placeholder =
+                    "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-placeholder.webp";
+                String fotoUrl = s3Placeholder;
 
                 if (entrega.get("comprobanteRecepcion") instanceof Map<?, ?> comp) {
                   if (comp.get("fotos") instanceof List<?> fotos && !fotos.isEmpty()) {
-                    fotoUrl = fotos.get(0).toString();
+                    String rawFoto = fotos.get(0) != null ? fotos.get(0).toString().trim() : "";
+                    if (!rawFoto.isBlank()
+                        && !rawFoto.contains("fotos.donatrack.org")
+                        && !rawFoto.contains("storage.donatrack.org")
+                        && !rawFoto.contains("unsplash.com")
+                        && !rawFoto.toLowerCase().endsWith(".pdf")) {
+                      fotoUrl = rawFoto;
+                    }
                   }
                 }
 
-                puntos.add(
+                String key = "Entrega #DT-" + shortCode;
+                PuntoMapaPublicoDTO dto =
                     new PuntoMapaPublicoDTO(
                         "orange",
                         lat,
                         lng,
-                        "Entrega #DT-" + shortCode,
+                        key,
                         "Lote solidario auditado y entregado mediante remito oficial.",
                         destinoOrg,
                         "Alimentos · Ropa",
                         fecha,
                         "Entregado",
-                        fotoUrl));
-                tieneEntregasDinamicas = true;
+                        fotoUrl);
+
+                if (!entregasMap.containsKey(key)
+                    || (!s3Placeholder.equals(fotoUrl)
+                        && s3Placeholder.equals(entregasMap.get(key).fotoUrl()))) {
+                  entregasMap.put(key, dto);
+                }
               }
             }
           }
@@ -195,7 +227,11 @@ public class PublicApiController {
       }
     }
 
-    if (!tieneEntregasDinamicas) {
+    if (!entregasMap.isEmpty()) {
+      puntos.addAll(entregasMap.values());
+    } else {
+      String s3Placeholder =
+          "https://nkqyubnzckxojsubyiuk.supabase.co/storage/v1/object/public/remitos/remito-placeholder.webp";
       puntos.add(
           new PuntoMapaPublicoDTO(
               "orange",
@@ -207,7 +243,7 @@ public class PublicApiController {
               "Abrigo",
               "12 May 2026",
               "Entregado",
-              "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80"));
+              s3Placeholder));
 
       puntos.add(
           new PuntoMapaPublicoDTO(
@@ -220,9 +256,54 @@ public class PublicApiController {
               "Mobiliario",
               "08 May 2026",
               "Entregado",
-              "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=600&q=80"));
+              s3Placeholder));
     }
 
     return ResponseEntity.ok(puntos);
+  }
+
+  private double[] resolverCoordenadas(
+      String calle, String altura, String localidad, double latActual, double lngActual) {
+    String loc = (localidad != null ? localidad : "").toLowerCase();
+    String c = (calle != null ? calle : "").toLowerCase();
+
+    if (loc.contains("la plata")) {
+      return new double[] {-34.9214, -57.9545};
+    }
+    if (loc.contains("san isidro")) {
+      return new double[] {-34.4716, -58.5284};
+    }
+    if (loc.contains("quilmes")) {
+      return new double[] {-34.7242, -58.2608};
+    }
+    if (loc.contains("berazategui")) {
+      return new double[] {-34.7634, -58.2128};
+    }
+    if (loc.contains("flores") || c.contains("rivadavia")) {
+      return new double[] {-34.6300, -58.4815};
+    }
+    if (loc.contains("san telmo") || c.contains("defensa")) {
+      return new double[] {-34.6186, -58.3712};
+    }
+    if (loc.contains("palermo") || c.contains("santa fe")) {
+      return new double[] {-34.5863, -58.4103};
+    }
+    if (loc.contains("vicente l") || c.contains("libertador")) {
+      return new double[] {-34.5298, -58.4732};
+    }
+    if (c.contains("corrientes")) {
+      return new double[] {-34.6037, -58.3816};
+    }
+    if (c.contains("san juan")) {
+      return new double[] {-34.6241, -58.4038};
+    }
+
+    boolean esDummyObelisco =
+        Math.abs(latActual - (-34.6037)) < 0.001 && Math.abs(lngActual - (-58.3816)) < 0.001;
+    if (latActual != 0.0 && lngActual != 0.0 && !esDummyObelisco) {
+      return new double[] {latActual, lngActual};
+    }
+
+    return new double[] {-34.6037, -58.3816};
   }
 }

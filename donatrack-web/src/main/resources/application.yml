@@ -1,6 +1,11 @@
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        http-only: true
 
 spring:
   application:
@@ -13,16 +18,43 @@ spring:
 donatrack:
   jwt-secret: ${JWT_SECRET:SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!}
   n8n-url: ${N8N_URL:http://localhost:5678}
+  auth:
+    public-url: ${AUTH_PUBLIC_URL:http://localhost:8004}
   api:
     auth-url: ${AUTH_URL:http://localhost:8004}
     donaciones-url: ${DONACIONES_URL:http://localhost:8000}
     incentivos-url: ${INCENTIVOS_URL:http://localhost:8001}
     logistica-url: ${LOGISTICA_URL:http://localhost:8002}
     notificaciones-url: ${NOTIFICACIONES_URL:http://localhost:8003}
-    timeout-seconds: ${API_TIMEOUT_SECONDS:3}
+    timeout-seconds: ${API_TIMEOUT_SECONDS:12}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    requests-per-minute: ${RATE_LIMIT_RPM:60}
+
+info:
+  app:
+    name: donatrack-web
+    version: 1.0.0-entrega7
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus,metrics
+  endpoint:
+    prometheus:
+      access: unrestricted
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: donatrack-web
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
