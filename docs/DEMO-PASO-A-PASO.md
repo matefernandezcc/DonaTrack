@@ -1,6 +1,6 @@
-# 🚀 DonaTrack — Guía de Demo Paso a Paso (End-to-End & Persistencia Políglota)
+# 🚀 DonaTrack — Guía de Demo Paso a Paso (End-to-End, Persistencia Políglota y Observabilidad)
 
-Esta guía interactiva está diseñada para ejecutar una **demostración en vivo de punta a punta** de **DonaTrack (Entrega 6)**, validando tanto los endpoints de la colección de Bruno como la **arquitectura distribuida multi-cuenta en Render**, el **cliente liviano SSR con Thymeleaf (`donatrack-web`)**, el **microservicio de autenticación centralizada (`donatrack-auth`) con JWT/SSO**, la separación de layouts (Público moderno vs. Administrativo con blueprints oficiales de Salesforce Lightning Design System - SLDS 2.30.3), y la **persistencia políglota real** en **PostgreSQL** (`donaciones`, `incentivos`, `notificaciones`, `auth`) y **MongoDB** (`donatrack_logistica`), junto con la mensajería asincrónica en **RabbitMQ / CloudAMQP** y las automatizaciones en **n8n / Discord**.
+Esta guía interactiva está diseñada para ejecutar una **demostración en vivo de punta a punta** de **DonaTrack (Entregas 1 a 7)**, validando tanto los endpoints de la colección de Bruno como el despliegue consolidado en **Oracle Cloud Infrastructure (OCI ARM64) detrás de Caddy 2 (Auto-HTTPS + WAF + API Gateway)** *(evolución de la arquitectura multi-cuenta en Render usada en E4–E6)*, el **cliente liviano SSR con Thymeleaf (`donatrack-web`)**, el **microservicio de autenticación centralizada (`donatrack-auth`) con JWT/SSO**, la **persistencia políglota real** en **PostgreSQL** (`donaciones`, `incentivos`, `notificaciones`, `auth`) y **MongoDB** (`donatrack_logistica`) + **Supabase S3**, la mensajería asincrónica en **RabbitMQ / CloudAMQP**, **n8n**, y el stack completo de **Entrega 7** (**Prometheus, Grafana, Loki, Promtail, Zipkin, Autoheal, Rate Limiting y GraphQL**).
 
 ---
 
@@ -594,6 +594,113 @@ curl -s -b /tmp/demo_cookies.txt http://localhost:8080/app/beneficiaria/entregas
 
 ---
 
+## 📊 Flujo 7: Observabilidad, Monitoreo Proactivo, Rate Limiting, WAF y GraphQL (Entrega 7)
+**Módulos:** Todos los servicios + `Prometheus (:9090)` + `Grafana (:3000)` + `Loki (:3100)` + `Promtail` + `Zipkin (:9411)` + `Autoheal` + `Caddy 2` + `donatrack-donaciones (/graphql)`  
+**Requerimientos de Entrega 7:** Recolección de métricas/trazas/logs en tiempo real, monitoreo proactivo con autorestart ante fallos, limitación de tasa (`Rate Limiting`), seguridad perimetral (`WAF`) e interfaz **GraphQL** con filtros dinámicos y selección granular de campos.
+
+### Paso 7.1 — Verificar Métricas Prometheus y Dashboard de 4 Golden Signals en Grafana
+
+```bash
+# 1. Comprobar exposición de métricas Micrometer/Prometheus en un microservicio
+curl -s http://localhost:8000/actuator/prometheus | grep -E "http_server_requests_seconds_bucket|jvm_memory_used_bytes" | head -n 10
+
+# 2. Verificar que Prometheus detecta los 6 targets en estado UP
+curl -s http://localhost:9090/api/v1/targets | jq '.data.activeTargets[] | {job: .labels.job, instance: .labels.instance, health: .health}'
+
+# 3. Verificar reglas de alerta cargadas (Alarma Silenciosa + umbrales RNF)
+curl -s http://localhost:9090/api/v1/rules | jq '.data.groups[].rules[] | {name: .name, state: .state}'
+```
+
+- **Grafana en vivo:** Abrir `http://localhost:3000` (o `https://grafana.donatrack.social`) → Dashboard **DonaTrack — Observabilidad Integral (4 Golden Signals, Logs & Alertas)**:
+  - **Fila 1:** Heartbeat / Alarma Silenciosa (`up`), tasa de errores `5xx` (RNF `< 5%`), latencia global `p95` (RNF `< 1.5s`) y bloqueos Rate Limit `429`.
+  - **Filas 2–3:** Throughput (RPS), errores `4xx`/`5xx`, `p95` por microservicio, Heap JVM `%` (umbral `85%`), CPU, hilos y conexiones HikariCP.
+  - **Fila 4:** Stream unificado de logs JSON UTC desde **Loki** (hacer clic en cualquier `traceId` abre la traza completa en **Zipkin**).
+
+### Paso 7.2 — Trazabilidad Distribuida End-to-End (Zipkin + Cabeceras MDC)
+
+```bash
+# 1. Realizar una petición y observar cabeceras X-Request-Id y X-Trace-Id devueltas
+curl -s -I http://localhost:8080/ | grep -iE "x-request-id|x-trace-id|x-rate-limit"
+
+# 2. Consultar los servicios registrados en Zipkin
+curl -s http://localhost:9411/api/v2/services | jq .
+```
+
+- Abrir `http://localhost:9411` y buscar una traza generada al operar en el portal web o disparar un evento RabbitMQ (`donatrack-web` → `donatrack-donaciones` → `RabbitMQ` → `donatrack-notificaciones`).
+
+### Paso 7.3 — Monitoreo Proactivo y Autorestart (`Autoheal` + Alarma Silenciosa)
+
+```bash
+# 1. Verificar el estado healthy de todos los contenedores y del supervisor autoheal
+docker compose ps
+
+# 2. Inspeccionar el log del supervisor autoheal
+docker logs --tail 20 autoheal_donatrack
+
+# 3. (Opcional en demo) Detener temporalmente un servicio para demostrar la Alarma Silenciosa (30s)
+docker compose stop notificaciones
+# Observar en Grafana el panel "Disponibilidad de Microservicios" pasar a rojo (DOWN) y la alerta dispararse.
+# Luego restaurar:
+docker compose start notificaciones
+```
+
+### Paso 7.4 — Rate Limiting (`HTTP 429` + `Retry-After`) y WAF Perimetral (`HTTP 403`)
+
+```bash
+# 1. Probar Rate Limiting estricto en /auth/login (cuota 20 rpm en ApiRateLimitingFilter)
+for i in $(seq 1 23); do
+  CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:8004/auth/login \
+    -H "Content-Type: application/json" \
+    -d '{"username":"test","password":"wrong"}')
+  echo "Intento $i -> HTTP $CODE"
+done
+
+# 2. Probar cabeceras de respuesta ante HTTP 429 (Retry-After + payload JSON)
+curl -i -s -X POST http://localhost:8004/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"test","password":"wrong"}' | head -n 15
+
+# 3. Probar WAF perimetral de Caddy (bloqueo inmediato con HTTP 403 ante SQLi/XSS o archivos sensibles)
+curl -i -s "https://donatrack.social/.env" | head -n 10
+curl -i -s "https://api.donatrack.social/donaciones/api/donaciones?q=UNION+SELECT+1" | head -n 10
+```
+
+### Paso 7.5 — Consultas GraphQL Dinámicas, Proyección de Campos y Anti-IDOR
+*(Equivalente en Bruno: `Donaciones/GraphQL - Consultar Donaciones y Estadisticas` · Interfaz visual: `https://graphql.donatrack.social/graphiql`)*
+
+```bash
+# 1. Obtener JWT de administrador para la consulta
+TOKEN=$(curl -s -X POST http://localhost:8004/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}' | jq -r '.token')
+
+# 2. Consulta compuesta GraphQL (filtro por estado + paginación + proyección selectiva + estadísticas en 1 sola llamada)
+curl -s -X POST http://localhost:8000/graphql \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "query": "query ($estado: EstadoDonacion, $idDonante: ID!) { donaciones(estado: $estado, pagina: 0, tamanio: 5) { totalElementos totalPaginas contenido { id descripcion estado items { nombre cantidad categoria } } } estadisticasDonante(idDonante: $idDonante) { idDonante totalDonaciones donacionesEntregadas } }",
+    "variables": {
+      "estado": "EN_DEPOSITO",
+      "idDonante": "a1111111-1111-4111-8111-111111111111"
+    }
+  }' | jq .
+
+# 3. Demostrar Anti-IDOR en GraphQL: un donante intentando consultar estadísticas de otro ID recibe ErrorType FORBIDDEN
+TOKEN_DONANTE=$(curl -s -X POST http://localhost:8004/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"donante","password":"donante"}' | jq -r '.token')
+
+curl -s -X POST http://localhost:8000/graphql \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_DONANTE" \
+  -d '{
+    "query": "query { estadisticasDonante(idDonante: \"b2222222-2222-4222-8222-222222222222\") { totalDonaciones } }"
+  }' | jq .
+```
+
+---
+
 ## 🗄️ 7. Consultas de Verificación en Base de Datos (DBeaver & MongoDB)
 
 Para corroborar la consistencia y la persistencia políglota real tras ejecutar los flujos, podés ejecutar las siguientes consultas en **DBeaver** o consola de base de datos:
@@ -745,4 +852,8 @@ make <nombre-del-modulo>
 - [x] Rutas y Despacho: Planificación de ruta e inicio de recorrido con publicación de eventos AMQP.
 - [x] Gamificación: Cómputo de puntos, actualización de ranking y asignación de insignias en Incentivos.
 - [x] Automatización: Disparo de webhooks a n8n y notificación en Discord.
+- [x] Observabilidad: 6 targets UP en Prometheus, dashboard 4 Golden Signals en Grafana, trazas en Zipkin y logs JSON UTC en Loki con salto por `traceId`.
+- [x] Monitoreo Proactivo: Healthchecks `wget` saludables, supervisor `autoheal_donatrack` activo y Alarma Silenciosa configurada.
+- [x] Seguridad & Control: Rate Limiting (`HTTP 429` + `Retry-After`) en Web y APIs/Auth/GraphQL, más WAF perimetral (`HTTP 403`) en Caddy.
+- [x] GraphQL: Consultas dinámicas en `POST /graphql` / `graphql.donatrack.social/graphiql` con proyección de campos y protección Anti-IDOR (`FORBIDDEN`).
 ```
