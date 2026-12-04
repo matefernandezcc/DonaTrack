@@ -85,9 +85,9 @@ public class DonacionGraphQLController {
       boolean esAdminOInternal =
           JwtClaimsExtractor.esAdminOInternalService(req, internalApiKey, jwtSecret);
       if (!esAdminOInternal) {
-        Optional<UUID> callerUserIdOpt = JwtClaimsExtractor.extraerUserId(req, jwtSecret);
-        if (callerUserIdOpt.isPresent()) {
-          idDonante = callerUserIdOpt.get().toString();
+        Optional<UUID> callerPersonaIdOpt = JwtClaimsExtractor.extraerPersonaId(req, jwtSecret);
+        if (callerPersonaIdOpt.isPresent()) {
+          idDonante = callerPersonaIdOpt.get().toString();
         }
       }
     }
@@ -203,12 +203,15 @@ public class DonacionGraphQLController {
                 throw new AccessDeniedException(
                     "Acceso denegado: no posee permisos para consultar estadísticas de otro donante");
               }
+              if (requestedUuid.equals(callerUserId) && !callerPersonaId.equals(callerUserId)) {
+                idDonante = callerPersonaId.toString();
+              }
             } catch (IllegalArgumentException e) {
               throw new AccessDeniedException(
                   "Acceso denegado: identificador de donante inválido o no autorizado");
             }
           } else {
-            idDonante = callerUserId.toString();
+            idDonante = callerPersonaId.toString();
           }
         }
       }

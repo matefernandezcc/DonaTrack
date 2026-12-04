@@ -275,11 +275,18 @@ class DonacionGraphQLControllerTest {
   }
 
   private String crearJwt(UUID userId, String rol, String secret) throws Exception {
+    return crearJwtConPersona(userId, null, rol, secret);
+  }
+
+  private String crearJwtConPersona(UUID userId, UUID personaId, String rol, String secret)
+      throws Exception {
     String header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
+    String personaPart =
+        personaId != null ? String.format(",\"personaId\":\"%s\"", personaId) : "";
     String payload =
         String.format(
-            "{\"sub\":\"%s\",\"roles\":[\"%s\"],\"exp\":%d}",
-            userId, rol, java.time.Instant.now().getEpochSecond() + 3600);
+            "{\"sub\":\"%s\"%s,\"roles\":[\"%s\"],\"exp\":%d}",
+            userId, personaPart, rol, java.time.Instant.now().getEpochSecond() + 3600);
     String b64Header =
         java.util.Base64.getUrlEncoder()
             .withoutPadding()
@@ -449,5 +456,89 @@ class DonacionGraphQLControllerTest {
     var result = controller.donacion(donacionId.toString());
     org.junit.jupiter.api.Assertions.assertNotNull(result);
     assertEquals(donacionId, result.id());
+  }
+
+  @Test
+  @DisplayName("GraphQL Anti-IDOR: Donante con personaId distinto a userId filtra donaciones por personaId")
+  void testAntiIdorDonacionesUsaPersonaIdCuandoDifiereDeUserId() throws Exception {
+    String secret = "SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!";
+    UUID userId = UUID.randomUUID();
+    UUID personaId = UUID.randomUUID();
+    UUID idAtacante = UUID.randomUUID();
+    String token = crearJwtConPersona(userId, personaId, "DONANTE", secret);
+
+    org.springframework.mock.web.MockHttpServletRequest mockRequest =
+        new org.springframework.mock.web.MockHttpServletRequest();
+    mockRequest.addHeader("Authorization", "Bearer " + token);
+
+    DonacionGraphQLController controller =
+        new DonacionGraphQLController(donacionJpaRepository, mockRequest, secret, "key-interna-segura");
+
+    when(donacionJpaRepository.buscarConFiltrosPaginados(any(), eq(personaId), any(), any()))
+        .thenReturn(new PageImpl<>(List.of()));
+
+    controller.donaciones("EN_DEPOSITO", idAtacante.toString(), null, 0, 10);
+
+    verify(donacionJpaRepository)
+        .buscarConFiltrosPaginados(eq("EN_DEPOSITO"), eq(personaId), any(), any());
+  }
+
+  @Test
+  @DisplayName("GraphQL Anti-IDOR: estadisticasDonante resuelve personaId cuando el donante pasa su userId")
+  void testAntiIdorEstadisticasResuelvePersonaIdDesdeUserId() throws Exception {
+    String secret = "SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!";
+    UUID userId = UUID.randomUUID();
+    UUID personaId = UUID.randomUUID();
+    String token = crearJwtConPersona(userId, personaId, "DONANTE", secret);
+
+    org.springframework.mock.web.MockHttpServletRequest mockRequest =
+        new org.springframework.mock.web.MockHttpServletRequest();
+    mockRequest.addHeader("Authorization", "Bearer " + token);
+
+    DonacionGraphQLController controller =
+        new DonacionGraphQLController(donacionJpaRepository, mockRequest, secret, "key-interna-segura");
+
+    when(donacionJpaRepository.contarPorDonante(personaId)).thenReturn(7L);
+    when(donacionJpaRepository.contarEntregadasPorDonante(personaId)).thenReturn(4L);
+
+    var stats = controller.estadisticasDonante(userId.toString());
+    assertEquals(personaId, stats.idDonante());
+    assertEquals(7, stats.totalDonaciones());
+    assertEquals(4, stats.donacionesEntregadas());
+  }
+
+  @Test
+  @DisplayName("GraphQL ExceptionResolver: Mapea AccessDeniedException a FORBIDDEN e IllegalArgumentException a BAD_REQUEST")
+  void testGraphQLExceptionResolverMapeaErroresSemanticos() {
+    GraphQLExceptionResolver resolver = new GraphQLExceptionResolver();
+    graphql.schema.DataFetchingEnvironment env =
+        org.mockito.Mockito.mock(graphql.schema.DataFetchingEnvironment.class);
+    graphql.execution.ExecutionStepInfo stepInfo =
+        org.mockito.Mockito.mock(graphql.execution.ExecutionStepInfo.class);
+    when(env.getExecutionStepInfo()).thenReturn(stepInfo);
+    when(stepInfo.getPath()).thenReturn(graphql.execution.ResultPath.rootPath().segment("donacion"));
+    graphql.language.Field field =
+        graphql.language.Field.newField("donacion")
+            .sourceLocation(new graphql.language.SourceLocation(1, 1))
+            .build();
+    when(env.getField()).thenReturn(field);
+
+    graphql.GraphQLError forbidden =
+        resolver.resolveToSingleError(
+            new org.springframework.security.access.AccessDeniedException("Acceso denegado"), env);
+    org.junit.jupiter.api.Assertions.assertNotNull(forbidden);
+    assertEquals(
+        org.springframework.graphql.execution.ErrorType.FORBIDDEN, forbidden.getErrorType());
+    assertEquals("Acceso denegado", forbidden.getMessage());
+
+    graphql.GraphQLError badRequest =
+        resolver.resolveToSingleError(new IllegalArgumentException("Filtro inválido"), env);
+    org.junit.jupiter.api.Assertions.assertNotNull(badRequest);
+    assertEquals(
+        org.springframework.graphql.execution.ErrorType.BAD_REQUEST, badRequest.getErrorType());
+    assertEquals("Filtro inválido", badRequest.getMessage());
+
+    org.junit.jupiter.api.Assertions.assertNull(
+        resolver.resolveToSingleError(new RuntimeException("Error inesperado"), env));
   }
 }

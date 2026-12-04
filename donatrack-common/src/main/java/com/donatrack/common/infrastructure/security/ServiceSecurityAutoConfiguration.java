@@ -22,4 +22,10 @@ public class ServiceSecurityAutoConfiguration {
   public ObservabilityMdcFilter observabilityMdcFilter() {
     return new ObservabilityMdcFilter();
   }
+
+  @Bean
+  @ConditionalOnMissingBean(ApiRateLimitingFilter.class)
+  public ApiRateLimitingFilter apiRateLimitingFilter() {
+    return new ApiRateLimitingFilter();
+  }
 }
