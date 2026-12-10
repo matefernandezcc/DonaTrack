@@ -28,17 +28,34 @@ La plataforma resuelve los desafíos de gestión y trazabilidad que enfrenta la 
 
 ---
 
-## 🌐 Despliegue en la Nube
+## 🌐 Despliegue en la Nube y Enlaces Públicos (Entrega Final)
 
-La plataforma se encuentra desplegada con Docker Compose en **Oracle Cloud Infrastructure (OCI ARM64)** detrás de **Caddy 2 (Reverse Proxy, API Gateway y Auto-HTTPS con Let's Encrypt)** bajo un esquema de subdominios parametrizado por `PUBLIC_DOMAIN` (`donatrack.social`):
+La plataforma se encuentra desplegada con Docker Compose en **Oracle Cloud Infrastructure (OCI ARM64)** detrás de **Caddy 2 (Reverse Proxy, API Gateway y Auto-HTTPS con Let's Encrypt)** bajo un esquema de subdominios parametrizado por `PUBLIC_DOMAIN` (`donatrack.social`).
 
-- 🌍 **Portal Web SSR & Backoffice (`{PUBLIC_DOMAIN}`):** [`https://donatrack.social`](https://donatrack.social)
-- 📚 **Developer Portal & Swagger Hub Unificado (`dev.{PUBLIC_DOMAIN}`):** [`https://dev.donatrack.social`](https://dev.donatrack.social) (Swagger UI interactivo, OpenAPI JSON y healthchecks en vivo de los 5 microservicios)
-- 🔌 **API Gateway REST (`api.{PUBLIC_DOMAIN}`):** [`https://api.donatrack.social`](https://api.donatrack.social) (endpoints bajo `/donaciones/*`, `/logistica/*`, `/incentivos/*`, `/notificaciones/*` y `/auth/*` protegidos con WAF, JWT y Rate Limiting)
-- 🟣 **GraphQL & GraphiQL (`graphql.{PUBLIC_DOMAIN}`):** [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql) (consultas dinámicas paginadas en `donatrack-donaciones` con Anti-IDOR)
-- 📊 **Observabilidad & Alertas (`grafana.{PUBLIC_DOMAIN}`):** [`https://grafana.donatrack.social`](https://grafana.donatrack.social) (4 Golden Signals, Alarma Silenciosa, logs JSON en Loki y trazas en Zipkin)
-- ⚡ **Automatización Low-Code (`n8n.{PUBLIC_DOMAIN}`):** [`https://n8n.donatrack.social`](https://n8n.donatrack.social) (flujos de difusión de insignias, ranking y notificaciones)
-- 🗄️ **Persistencia & Mensajería Cloud Managed:** PostgreSQL en Supabase (schemas `donaciones`, `incentivos`, `notificaciones`, `public`), MongoDB Atlas (`donatrack_logistica`), CloudAMQP (RabbitMQ sobre TLS `5671`) y Supabase S3 Storage para remitos.
+### 🚀 Servicios Desplegados en Vivo
+
+| Servicio | Enlace Público | Detalle |
+|---|---|---|
+| 🌍 **Portal Web SSR & Backoffice** | [`https://donatrack.social`](https://donatrack.social) | Portal público, Donante, Beneficiaria y Backoffice Admin (SLDS 2.30.3) |
+| 📚 **Developer Portal & Swagger Hub** | [`https://dev.donatrack.social`](https://dev.donatrack.social) | Swagger UI interactivo, OpenAPI JSON y healthchecks en vivo de los 5 microservicios |
+| 🔌 **API Gateway REST** | [`https://api.donatrack.social`](https://api.donatrack.social) | Endpoints bajo `/donaciones/*`, `/logistica/*`, `/incentivos/*`, `/notificaciones/*` y `/auth/*` (WAF, JWT y Rate Limiting) |
+| 🟣 **GraphQL & GraphiQL** | [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql) | Consultas dinámicas paginadas en `donatrack-donaciones` con Anti-IDOR |
+| 📊 **Observabilidad & Alertas (Grafana)** | [`https://grafana.donatrack.social`](https://grafana.donatrack.social) | 4 Golden Signals, Alarma Silenciosa, logs JSON en Loki y trazas en Zipkin |
+| ⚡ **Automatización Low-Code (n8n)** | [`https://n8n.donatrack.social`](https://n8n.donatrack.social) | Flujos de difusión de insignias, ranking, chatbot y notificaciones |
+
+### 📐 Diseño, Diagramas, Documentación y Entregables de la Cátedra
+
+| Recurso | Enlace Público | Detalle |
+|---|---|---|
+| 🗂️ **Diagramas Interactivos (Lucidchart)** | [`Lucidchart — DonaTrack Actualizado`](https://lucid.app/lucidchart/9c714d54-d357-4b30-bec0-bf22dbca2003/edit?invitationId=inv_e1b331a9-2e4d-4ad1-9950-03039fc83537&page=urVHmVP9Pdmg#) | Componentes y Despliegue, Clases, DER, Casos de Uso, Secuencias y Comunicación |
+| 🎨 **Bocetos de Interfaz de Usuario (Figma)** | [`Figma — DonaTrack UI Wireframes`](https://www.figma.com/design/YPDsvLjqsSUo56IJyRthpW/DonaTrack---UI-wireframes?node-id=0-1&p=f) | Wireframes y diseño visual de las pantallas principales |
+| 📑 **Matriz de Justificación de Decisiones** | [`Google Sheets — Grupo 7`](https://docs.google.com/spreadsheets/d/11DzQADqRpE_TcK2WRcoIe8IABggNBNa6HdwcTFqDTk4/edit?gid=840902037#gid=840902037) | Decisiones arquitectónicas evolutivas (también en `docs/entrega-final/06-Justificaciones-de-Diseno/`) |
+| 📄 **Documento de Arquitectura (Docs)** | [`Google Docs — arquitectura.docx`](https://docs.google.com/document/d/13hTdi0vbxlDucil3xkIJeWVklnWnoVpT/edit?usp=sharing&rtpof=true&sd=true) | Memoria técnica SOA / Hexagonal / Persistencia Políglota |
+| 💻 **Repositorio Git (Parte 2)** | [`GitHub — matefernandezcc/DonaTrack`](https://github.com/matefernandezcc/DonaTrack) | Código fuente completo multi-módulo, tests (464/464) y scripts de BD (`database/`) |
+| 📁 **Carpeta de Documentación (Parte 1 — Drive)** | [`docs/entrega-final/`](docs/entrega-final/README-INDICE-ENTREGA-FINAL.md) | Carpeta lista para subir a Google Drive *(completar aquí el link compartido de Drive)* |
+| 🎬 **Video de Presentación (Parte 4)** | [`Guión del Video`](docs/entrega-final/GUION-VIDEO-PRESENTACION.md) | Guión curado de 3 bloques *(completar aquí el link compartido del video)* |
+
+- 🗄️ **Persistencia & Mensajería Cloud Managed:** PostgreSQL en Supabase (schemas `donaciones`, `incentivos`, `notificaciones`, `auth`/`public`), MongoDB Atlas (`donatrack_logistica`), CloudAMQP (RabbitMQ sobre TLS `5671`) y Supabase S3 Storage para remitos.
 
 ---
 
@@ -322,7 +339,7 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 - **Interfaz GraphQL (Opción 2)** — Endpoint `POST /graphql` en `donatrack-donaciones` con filtros dinámicos (`estado`, `idDonante`, `categoriaId`), paginación segura sin N+1 (`@BatchSize`), proyección granular de campos, protección Anti-IDOR con `personaId`, manejo semántico de errores (`GraphQLExceptionResolver`), tests `@GraphQlTest`, colección Bruno y exploración interactiva en [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql).
 
 #### Entregables
-1. **Diagrama de Componentes y Despliegue actualizado**: [`DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml) (y propuesta revisada en [`DonaTrack-Diagrama-Componentes-y-Despliegue-Entrega7-propuesta.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue-Entrega7-propuesta.puml)).
+1. **Diagrama de Componentes y Despliegue actualizado**: [`DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml) (alineado con Lucidchart y exportado a PNG en [`docs/entrega-final/04-Diagramas-Secuencia-Componentes-Despliegue/`](docs/entrega-final/04-Diagramas-Secuencia-Componentes-Despliegue/)).
 2. **Herramientas de Observabilidad, Monitoreo, Seguridad y Control**: stack en [`compose.yaml`](compose.yaml), [`Caddyfile`](Caddyfile), [`monitoring/`](monitoring/), `ApiRateLimitingFilter` / `RateLimitingFilter` y memoria técnica en [`docs/notas_y_borradores/entrega-7-observabilidad-seguridad.md`](docs/notas_y_borradores/entrega-7-observabilidad-seguridad.md).
 3. **Web Service GraphQL**: esquema [`donaciones.graphqls`](donatrack-donaciones/src/main/resources/graphql/donaciones.graphqls), controlador [`DonacionGraphQLController.java`](donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/in/graphql/DonacionGraphQLController.java) y colección Bruno [`GraphQL - Consultar Donaciones y Estadisticas.yml`](docs/donatrack-api/bruno-collection/Donaciones/GraphQL%20-%20Consultar%20Donaciones%20y%20Estadisticas.yml).
 

@@ -1,0 +1,244 @@
+@startuml DonaTrack_Diagrama_De_Componentes_Y_Despliegue_Final
+top to bottom direction
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 15
+skinparam ranksep 24
+scale max 2000 width
+scale max 2000 height
+
+' Paleta alineada a la versión oficial de Lucidchart
+skinparam node {
+    BackgroundColor #AED6F1
+    BorderColor #5D6D7E
+}
+skinparam component {
+    BackgroundColor #FADBD8
+    BorderColor #5D6D7E
+}
+skinparam interface {
+    BackgroundColor #FFFFFF
+    BorderColor #5D6D7E
+    FontSize 11
+}
+skinparam rectangle {
+    BorderColor #5D6D7E
+    FontStyle bold
+}
+
+' ========================================================
+' CLIENTE Y REVERSE PROXY / API GATEWAY (CADDY v2)
+' ========================================================
+node "Cliente de Usuario" as N_Client {
+    component "Navegador Web / Cliente API\n(HTML5 · SLDS · GraphiQL · Bruno)" as WebBrowser
+}
+
+rectangle "Reverse Proxy & Gateway" as RectGateway #line.dashed {
+    node "Servidor API / Borde HTTPS\n(:80 / :443)" as N_Gateway {
+        component "Caddy v2\n(Auto-TLS Let's Encrypt · WAF · Subdominios:\ndonatrack.social · api. · dev. · graphql. · grafana. · n8n.)" as CaddyGateway
+    }
+}
+
+' ========================================================
+' CAPA WEB SSR
+' ========================================================
+rectangle "Capa Web & Presentación" as RectWeb #line.dashed {
+    node "Servidor Web SSR\n:8080" as N_Web {
+        component "donatrack-web\n(Thymeleaf SSR · Dual Layout Público/SLDS · CSRF · CSP)" as ModWeb
+        component "Rate Limiting\n(Bucket4j + Caffeine · 60 rpm)" as WebRateLimiter
+        component "Observabilidad & Seguridad Web\n(Brave Root Span · MDC · Entropía)" as WebObsSec
+
+        ModWeb ..> WebRateLimiter : aplica
+        ModWeb ..> WebObsSec : instrumenta
+    }
+}
+
+' ========================================================
+' DOMINIO (DONATRACK BACKEND MICROSERVICIOS)
+' ========================================================
+rectangle "Dominio (DonaTrack Backend)\n[donatrack-common: JWT HS256 / X-Service-Key / RBAC / ApiRateLimitingFilter]" as RectBackend #line.dashed {
+
+    node "Servidor Auth\n:8004" as N_Auth {
+        component "donatrack-auth\n(JWT HS256 · BCrypt · OAuth2 SSO Google/GitHub)" as ModAuth
+    }
+
+    node "Servidor Donaciones\n:8000" as N_Donaciones {
+        component "Servicio de Donaciones\n(donatrack-donaciones)" as ModDonaciones
+        component "API GraphQL\n(/graphql · Anti-IDOR · @BatchSize)" as GraphQLEngine
+        component "Broker de Logística\n(LogisticaBrokerAdapter · Feign + Fallback)" as BrokerLogistica
+
+        ModDonaciones ..> GraphQLEngine : expone
+        ModDonaciones ..> BrokerLogistica : usa
+    }
+
+    node "Servidor de Incentivos\n:8001" as N_Incentivos {
+        component "Servicio de Incentivos\n(donatrack-incentivos)" as ModIncentivos
+    }
+
+    node "Servidor de Logística (Local - Fallback)\n:8002" as N_Logistica_Local {
+        component "Servicio de Logística\n(donatrack-logistica)" as ModLogisticaLocal
+    }
+
+    node "Serv Notificaciones\n:8003" as N_Notificaciones {
+        component "Servicio de Notificaciones\n(donatrack-notificaciones)" as ModNotificaciones
+    }
+}
+
+' ========================================================
+' SERVIDOR OCI (ORACLE CLOUD INFRASTRUCTURE ARM64)
+' ========================================================
+rectangle "Servidor OCI (Despliegue Productivo Always-On)" as RectOCI #line.dashed {
+    node "Server Oracle Cloud (OCI ARM64)\nDocker Compose Stack" as N_OCI {
+        component "Servicio de Logística (OCI)\n+ Microservicios + Caddy + Observabilidad" as ModLogisticaOCI
+    }
+}
+
+' ========================================================
+' OBSERVABILIDAD & RESILIENCIA
+' ========================================================
+rectangle "Observabilidad & Resiliencia" as RectObs #line.dashed {
+    node "Componentes de Observabilidad\n(Docker Network)" as N_Obs {
+        component "Prometheus v3.3.0 (:9090)\n(Métricas /actuator/prometheus · Alertas RNF)" as ModPrometheus
+        component "Grafana v12.0.0 (:3000)\n(Monitoreo 4 Golden Signals · Alarma Silenciosa)" as ModGrafana
+        component "Loki v2.9.8 + Promtail (:3100)\n(Agregación de Logs JSON UTC + traceId)" as ModLoki
+        component "Zipkin v3.4 (:9411)\n(Trazas Distribuidas HTTP + AMQP / Brave)" as ModZipkin
+        component "Autoheal (willfarrell/autoheal)\n(Healthcheck wget · Restart automático)" as ModAutoheal
+    }
+
+    ModGrafana --> ModPrometheus : PromQL
+    ModGrafana --> ModLoki : LogQL
+    ModGrafana --> ModZipkin : Traces
+}
+
+' ========================================================
+' PROFILE: LOCAL (DOCKER NODES)
+' ========================================================
+rectangle "Profile: local (Docker Nodes)" as ProfileLocal #line.dashed {
+    () "JPA :5432" as Port_JPA_Local
+    () "AMQP :5672" as Port_AMQP_Local
+    () "Mongo :27017" as Port_Mongo_Local
+
+    node "Docker PostgreSQL\n:5432" as N_DB_Local {
+        component "PostgreSQL Local\n(schemas: donaciones, incentivos, notif, auth)" as DB_Local
+    }
+    node "Docker RabbitMQ\n:5672 / :15672" as N_BrokerMQ_Local {
+        component "RabbitMQ Local\n(Observation Tracing Enabled)" as RabbitMQ_Local
+    }
+    node "Docker MongoDB\n:27017" as N_Mongo_Local {
+        component "MongoDB Local\n(donatrack_logistica)" as Mongo_Local
+    }
+
+    Port_JPA_Local ----(0---- DB_Local
+    Port_AMQP_Local ----(0---- RabbitMQ_Local
+    Port_Mongo_Local ----(0---- Mongo_Local
+}
+
+' ========================================================
+' PROFILE: PROD (CLOUD NODES)
+' ========================================================
+rectangle "Profile: prod (Cloud Nodes)" as ProfileProd #line.dashed {
+    () "JPA + S3 Supabase" as Port_JPA_Cloud
+    () "AMQP TLS :5671" as Port_AMQP_Cloud
+    () "Mongo Atlas" as Port_Mongo_Cloud
+
+    node "Supabase + BucketS3" as N_DB_Cloud {
+        component "PostgreSQL Supabase\n(schemas: donaciones, incentivos, notif, auth)" as DB_Cloud
+        component "Supabase S3 Storage\n(Remitos y Fotos · Validación Magic Bytes)" as S3_Cloud
+    }
+    node "RabbitMQ (CloudAMQP)" as N_BrokerMQ_Cloud {
+        component "CloudAMQP (RabbitMQ)\n(Exchanges: donaciones · logistica)" as RabbitMQ_Cloud
+    }
+    node "MongoDB Atlas" as N_Mongo_Cloud {
+        component "MongoDB Atlas Cluster\n(donatrack_logistica · 6 colecciones)" as Mongo_Cloud
+    }
+
+    Port_JPA_Cloud ----(0---- DB_Cloud
+    Port_JPA_Cloud ----(0---- S3_Cloud
+    Port_AMQP_Cloud ----(0---- RabbitMQ_Cloud
+    Port_Mongo_Cloud ----(0---- Mongo_Cloud
+}
+
+' ========================================================
+' SERVICIOS Y NODOS EXTERNOS
+' ========================================================
+rectangle "Servicios y Nodos Externos" as RectExt #line.dashed {
+    node "Servidor de n8n\n(:5678 / n8n.donatrack.social)" as N_n8n {
+        component "Servidor n8n\n(Automatización: Insignias, Podio, Chatbot)" as n8n
+    }
+    node "Servidores de APIs 1..N" as N_SaaSNotif {
+        component "APIs Notificaciones\n(SendGrid, Meta/WhatsApp, Twilio, Discord)" as SaaSNotif
+    }
+    node "Servidor de Planificación Externo" as N_Planificador {
+        component "Motor de Rutas (Simulado)\n(Lotes <= 100 · Callback)" as PlanificadorExterno
+    }
+}
+
+' ========================================================
+' CONEXIONES PRINCIPALES
+' ========================================================
+
+' 1. Borde / Reverse Proxy Caddy
+WebBrowser ----(0---- CaddyGateway : "HTTPS (TLS)"
+CaddyGateway ----(0---- ModWeb : "donatrack.social"
+CaddyGateway ----(0---- ModDonaciones : "api. / dev. / graphql."
+CaddyGateway ----(0---- ModAuth : "api./auth"
+CaddyGateway ----(0---- ModGrafana : "grafana.donatrack.social"
+CaddyGateway ----(0---- n8n : "n8n.donatrack.social"
+
+' 2. Web SSR -> Microservicios Backend (JWT / X-Service-Key - RBAC)
+ModWeb ----(0---- ModAuth : "HTTP REST (Login / SSO / JWT)"
+ModWeb ----(0---- ModDonaciones : "HTTP REST / GraphQL (JWT · RBAC)"
+ModWeb ----(0---- ModIncentivos : "HTTP REST (Misiones / Ranking)"
+ModWeb ----(0---- ModLogisticaLocal : "HTTP REST (Flota / Rutas)"
+ModWeb ----(0---- ModNotificaciones : "HTTP REST (Alertas)"
+
+' 3. Broker de Logística (OCI + Fallback Local)
+BrokerLogistica ----(0---- ModLogisticaOCI : "HTTP POST (Feign + TraceId)"
+BrokerLogistica ----(0---- ModLogisticaLocal : "HTTP POST (Fallback Local)"
+
+' 4. Observabilidad & Healthcheck
+ModPrometheus ....> RectBackend : "Scrape /actuator/prometheus"
+ModPrometheus ....> ModWeb : "Scrape /actuator/prometheus"
+RectBackend ....> ModZipkin : "Métricas / Logs / Trazas (Brave)"
+ModWeb ....> ModZipkin : "Root Span (Brave)"
+RectBackend ....> ModLoki : "Logs JSON stdout (Promtail)"
+ModAutoheal ....> RectBackend : "Healthcheck (wget)"
+ModAutoheal ....> ModWeb : "Healthcheck (wget)"
+
+' 5. Persistencia Políglota y Mensajería (Profile: local y prod)
+ModAuth ----(0---- Port_JPA_Local
+ModDonaciones ----(0---- Port_JPA_Local
+ModIncentivos ----(0---- Port_JPA_Local
+ModNotificaciones ----(0---- Port_JPA_Local
+
+ModAuth ----(0---- Port_JPA_Cloud
+ModDonaciones ----(0---- Port_JPA_Cloud
+ModIncentivos ----(0---- Port_JPA_Cloud
+ModNotificaciones ----(0---- Port_JPA_Cloud
+ModLogisticaLocal ----(0---- Port_JPA_Cloud : "Remitos S3"
+ModLogisticaOCI ----(0---- Port_JPA_Cloud : "Remitos S3"
+
+ModDonaciones ----(0---- Port_AMQP_Local
+ModIncentivos ----(0---- Port_AMQP_Local
+ModNotificaciones ----(0---- Port_AMQP_Local
+ModLogisticaLocal ----(0---- Port_AMQP_Local
+
+ModDonaciones ----(0---- Port_AMQP_Cloud
+ModIncentivos ----(0---- Port_AMQP_Cloud
+ModNotificaciones ----(0---- Port_AMQP_Cloud
+ModLogisticaOCI ----(0---- Port_AMQP_Cloud
+
+ModLogisticaLocal ----(0---- Port_Mongo_Local
+ModLogisticaOCI ----(0---- Port_Mongo_Cloud
+
+' 6. Planificador Externo y n8n
+ModLogisticaLocal ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
+ModLogisticaOCI ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
+PlanificadorExterno ----(0---- ModLogisticaOCI : "HTTP POST (Callback)"
+
+ModIncentivos ----(0---- n8n : "POST Webhook (Insignia / Podio)"
+ModNotificaciones ----(0---- n8n : "POST Webhook (Notificación)"
+ModWeb ----(0---- n8n : "POST Webhook (Chatbot)"
+n8n ----(0---- SaaSNotif : "Despacha SMS / WA / Email / Discord"
+
+@enduml
