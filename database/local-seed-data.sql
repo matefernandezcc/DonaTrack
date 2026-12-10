@@ -87,6 +87,11 @@ INSERT INTO donaciones.historial_estado (historial_estado_id, donacion_id, estad
 ('73333333-3333-4333-8333-333333333333', '35008064-071a-4d7a-ac37-33318f7d9845', 'EN_TRASLADO', NOW(), 'En traslado hacia beneficiario en Ruta 2', 'CH-102')
 ON CONFLICT (historial_estado_id) DO NOTHING;
 
+-- Solicitud de adhesión ONG de ejemplo
+INSERT INTO donaciones.solicitudes_ong (solicitud_id, nombre_ong, cuit, direccion, email, telefono, responsable, tipo_entidad, necesidades, estado, fecha_creacion) VALUES
+('81111111-1111-4111-8111-111111111111', 'Comedor Los Bajitos', '30-71122334-5', 'Av. San Juan 2450, CABA', 'logistica@comedorlosbajitos.org', '1155667788', 'Ana Martínez', 'COMEDOR', 'Alimentos no perecederos y ropa de abrigo infantil', 'PENDIENTE', NOW())
+ON CONFLICT (solicitud_id) DO NOTHING;
+
 
 -- 2. SCHEMA: incentivos
 -- Insignias
@@ -117,3 +122,12 @@ ON CONFLICT (evento_notificacion_id) DO NOTHING;
 INSERT INTO notificaciones.notificaciones (notificacion_id, evento_notificacion_id, destinatario, medio, mensaje, completada, fecha_envio) VALUES
 ('f2222222-2222-4222-8222-222222222222', 'f1111111-1111-4111-8111-111111111111', 'contacto@fundacionsolidaria.org', 'EMAIL', 'Tu donación está en camino. Puedes seguir el camión en tiempo real.', true, NOW())
 ON CONFLICT (notificacion_id) DO NOTHING;
+
+
+-- 4. SCHEMA: auth
+-- Usuarios demo para entorno local / pruebas (contraseñas BCrypt: admin / donante / beneficiaria)
+INSERT INTO auth.usuarios (usuario_id, username, password, nombre, email, rol, persona_id, proveedor_oauth, descripcion, ubicacion, fecha_creacion) VALUES
+('10000000-0000-4000-8000-000000000001', 'admin', '$2a$10$ou7l9QPzC1FMB7XO9iTBTO9bw4QAr9p24tWANO1Jb3eskB7st79Gy', 'Administrador General', 'admin@donatrack.org', 'ADMIN', 'a2222222-2222-4222-8222-222222222222', 'LOCAL', 'Coordinación operativa y logística de UTN Solidaria.', 'CABA, Argentina', NOW()),
+('10000000-0000-4000-8000-000000000002', 'donante', '$2a$10$lIa/wIMkfZgUMRnce7JmNudqM0rPgrCB5/1BHREo7CotYBrRYqf.u', 'Juan Perez', 'juan.perez@donatrack.org', 'DONANTE', 'a1111111-1111-4111-8111-111111111111', 'LOCAL', 'Donante activo comprometido con la red comunitaria.', 'CABA, Argentina', NOW()),
+('10000000-0000-4000-8000-000000000003', 'beneficiaria', '$2a$10$UoVXnwbn8d/Hn/MHjhlvfeTnVYqKSm6l/R5VzcJB5Anh3srjjFSI6', 'Fundación Solidaria', 'contacto@fundacionsolidaria.org', 'BENEFICIARIA', 'b2222222-2222-4222-8222-222222222222', 'LOCAL', 'Entidad beneficiaria de asistencia comunitaria.', 'La Plata, Buenos Aires', NOW())
+ON CONFLICT (username) DO NOTHING;

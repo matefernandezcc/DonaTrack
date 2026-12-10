@@ -1,6 +1,6 @@
 -- ============================================================================
--- DonaTrack - Script de InicializaciÃ³n de Base de Datos Local y ProducciÃ³n
--- 3 Schemas Relacionales: donaciones, incentivos, notificaciones (Logística persiste en MongoDB NoSQL)
+-- DonaTrack - Script de Inicialización de Base de Datos Local y Producción
+-- 4 Schemas Relacionales: donaciones, incentivos, notificaciones, auth (Logística persiste en MongoDB NoSQL)
 -- ============================================================================
 
 -- EXTENSIONES
@@ -141,7 +141,21 @@ CREATE TABLE IF NOT EXISTS donaciones.fotos (
     foto_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     bien_id UUID REFERENCES donaciones.bienes(bien_id) ON DELETE CASCADE,
     descripcion VARCHAR(255),
-    url VARCHAR(500)
+    url TEXT
+);
+
+CREATE TABLE IF NOT EXISTS donaciones.solicitudes_ong (
+    solicitud_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nombre_ong VARCHAR(255) NOT NULL,
+    cuit VARCHAR(255),
+    direccion VARCHAR(255),
+    email VARCHAR(255),
+    telefono VARCHAR(255),
+    responsable VARCHAR(255),
+    tipo_entidad VARCHAR(255),
+    necesidades VARCHAR(2000),
+    estado VARCHAR(255) NOT NULL DEFAULT 'PENDIENTE',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS donaciones.historial_estado (
@@ -263,6 +277,10 @@ CREATE TABLE IF NOT EXISTS auth.usuarios (
     rol VARCHAR(50) NOT NULL,
     persona_id UUID,
     proveedor_oauth VARCHAR(50) DEFAULT 'LOCAL',
+    descripcion VARCHAR(500) DEFAULT 'Comprometidos con una logística solidaria eficiente y transparente.',
+    ubicacion VARCHAR(150) DEFAULT 'Buenos Aires, Argentina',
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE auth.usuarios ADD COLUMN IF NOT EXISTS descripcion VARCHAR(500) DEFAULT 'Comprometidos con una logística solidaria eficiente y transparente.';
+ALTER TABLE auth.usuarios ADD COLUMN IF NOT EXISTS ubicacion VARCHAR(150) DEFAULT 'Buenos Aires, Argentina';
 
