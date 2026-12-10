@@ -1,6 +1,9 @@
 # Reporte de Auditoría Integral de Seguridad y Observabilidad — Plataforma DonaTrack
 
-**Fecha:** 10 de Noviembre de 2026  
+> [!NOTE]
+> **Actualización de Estado (Entrega Final — Diciembre 2026):** Todos los hallazgos críticos **P0 (8/8)** y de hardening **P1 (8/8)** detectados en la auditoría inicial del 10/11/2026 fueron **remediados y cubiertos por tests automatizados** (464 tests en verde). Las credenciales históricas citadas en el diagnóstico original fueron rotadas y redactadas de este documento.
+
+**Fecha Auditoría Original:** 10 de Noviembre de 2026 | **Remediación Verificada:** Diciembre 2026  
 **Auditor:** Especialista SecOps & Observabilidad (`secops-engineer`), Squad dev-architecture  
 **Alcance:** DonaTrack Multi-Módulo (Java 21 / Spring Boot 3 multi-módulo): `donatrack-auth`, `donatrack-common`, `donatrack-donaciones`, `donatrack-logistica`, `donatrack-incentivos`, `donatrack-notificaciones`, `donatrack-web`, `database`, Docker/Compose y workflows `n8n`.
 
@@ -115,21 +118,21 @@ La plataforma DonaTrack presenta múltiples vectores críticos de explotación i
   - [`donatrack-web/src/main/resources/application.yml`](file:///c:/Users/asus/OneDrive/Escritorio/FACULTAD%20MAX/DonaTrack/donatrack-web/src/main/resources/application.yml#L14) (Línea 14)
   - [`donatrack-common/src/main/java/com/donatrack/common/infrastructure/security/ServiceSecurityFilter.java`](file:///c:/Users/asus/OneDrive/Escritorio/FACULTAD%20MAX/DonaTrack/donatrack-common/src/main/java/com/donatrack/common/infrastructure/security/ServiceSecurityFilter.java#L26-L31) (Líneas 26–31)
   - Historial Git (commit `f61240e`) y `.env` en la raíz.
-- **Detalle de Credenciales Expuestas:**
-  - **Supabase Storage S3 Key ID:** `9e4a5c1c13943732a986fb065085deb9`
-  - **Supabase Storage S3 Secret Key:** `177633d57022b9b617e0fae23079dc562741789ab07009fcfbc6e1df0ac63f93`
-  - **Supabase Postgres Password:** `DonatrackSecreto2026!`
-  - **CloudAMQP RabbitMQ Password:** `yo4h1mr_quNyULw_99BnAPnbg9YLqVty`
-  - **MongoDB Atlas URI:** `mongodb+srv://mfernandezcruz_db_user:vHwUHMZDZBblzyQ6@...`
-  - **JWT Secret default:** `SuperSecretoDonaTrack2026ParaFirmaHS256DebeTenerAlMenos32Bytes!`
+- **Detalle de Credenciales Expuestas (históricas — rotadas y redactadas):**
+  - **Supabase Storage S3 Key ID:** `<REDACTADO_Y_ROTADO>`
+  - **Supabase Storage S3 Secret Key:** `<REDACTADO_Y_ROTADO>`
+  - **Supabase Postgres Password:** `<REDACTADO_Y_ROTADO>`
+  - **CloudAMQP RabbitMQ Password:** `<REDACTADO_Y_ROTADO>`
+  - **MongoDB Atlas URI:** `mongodb+srv://<USUARIO_REDACTADO>:<PASSWORD_ROTADA>@...`
+  - **JWT Secret default:** `<CLAVE_LOCAL_DE_DESARROLLO_VALIDADA_POR_ENTROPIA_EN_PROD>`
 - **Vector de Ataque:** Cualquier persona con acceso de lectura al repositorio Git o a sus clones puede inspeccionar `application.properties` o ejecutar `git log -p` para extraer credenciales válidas y tomar control total de los almacenes de datos y almacenamiento de objetos S3.
-- **Propuesta de Parche:**
+- **Propuesta de Parche (aplicada):**
   1. Rotar inmediatamente todas las claves en las consolas de Supabase, CloudAMQP, Twilio y MongoDB Atlas.
   2. Eliminar los valores por defecto hardcodeados en los archivos de configuración:
   ```properties
-  # ANTES (donatrack-logistica/.../application.properties)
-  supabase.s3.access-key-id=${SUPABASE_S3_ID:9e4a5c1c13943732a986fb065085deb9}
-  supabase.s3.secret-access-key=${SUPABASE_S3_KEY:177633d57022b9b617e0fae23079dc562741789ab07009fcfbc6e1df0ac63f93}
+  # ANTES (donatrack-logistica/.../application.properties — ya corregido)
+  supabase.s3.access-key-id=${SUPABASE_S3_ID:<REDACTADO_Y_ROTADO>}
+  supabase.s3.secret-access-key=${SUPABASE_S3_KEY:<REDACTADO_Y_ROTADO>}
 
   # DESPUÉS
   supabase.s3.access-key-id=${SUPABASE_S3_ID}

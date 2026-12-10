@@ -1,10 +1,11 @@
 @startuml DonaTrack_Diagrama_De_Componentes_Y_Despliegue_Final
-!pragma layout smetana
-left to right direction
+top to bottom direction
 skinparam componentStyle uml2
 skinparam shadowing false
-skinparam nodesep 25
-skinparam ranksep 55
+skinparam nodesep 15
+skinparam ranksep 24
+scale max 2000 width
+scale max 2000 height
 
 ' Paleta alineada a la versión oficial de Lucidchart
 skinparam node {

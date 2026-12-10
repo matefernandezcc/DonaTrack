@@ -75,14 +75,14 @@ Para la **Entrega 6** del proyecto **DonaTrack** (*Interfaz de Usuario y Arquite
      - El token JWT **nunca** se expone en el LocalStorage ni en scripts accesibles por JavaScript del navegador, erradicando vectores de ataque XSS para el token.
   4. **Seguridad Inter-Servicios (Broker Feign ACL):**
      - Para las llamadas directas máquina-a-máquina (ej. Donaciones consultando Logística o Incentivos notificando Donaciones), se incorpora la cabecera `X-Service-Key` validada por `ServiceKeyFilter` mediante un secreto de infraestructura (`INTERNAL_API_KEY`).
-  5. **Rollout Gradual con Flag de Seguridad:**
-     - Cada microservicio incorpora la propiedad `donatrack.security.enabled=${DONATRACK_SECURITY_ENABLED:false}`. Esto permite verificar primero la conectividad y luego activar la obligatoriedad del Bearer token de forma segura sin interrumpir las pruebas existentes en Bruno.
+  5. **Política Fail-Closed por Defecto:**
+     - Cada microservicio incorpora la propiedad `donatrack.security.enabled=${DONATRACK_SECURITY_ENABLED:true}` (política *fail-closed* por defecto tras el hardening P0), complementada por validación de entropía de `JWT_SECRET` e `INTERNAL_API_KEY` al arrancar en perfil `prod` (`CredencialesEntropiaValidator` y `WebCredencialesEntropiaValidator`).
 
 ---
 
-### ADR-04: Estrategia de Despliegue Distribuido en Render y SaaS Externos
+### ADR-04: Estrategia de Despliegue Distribuido Inicial en Render y SaaS Externos *(Evolucionada por ADR-05)*
 
-- **Estado:** Aceptado.
+- **Estado:** Reemplazado en cómputo por **ADR-05 (Oracle Cloud OCI ARM64)**; se mantiene la capa de datos SaaS administrada.
 - **Contexto:** El despliegue de múltiples microservicios en una única cuenta de Render colapsa los límites de memoria y horas activas del plan gratuito.
 - **Decisión:**
   - **Partición en Dos Cuentas de Cómputo (Render):**
@@ -101,6 +101,29 @@ Para la **Entrega 6** del proyecto **DonaTrack** (*Interfaz de Usuario y Arquite
     - **RabbitMQ:** Broker administrado en la nube con **CloudAMQP**.
     - **Automatización & Webhooks:** Instancia de **n8n**.
 - **Consecuencias Positivas:** Se optimiza el uso de CPU/RAM de Render, cada servicio escala o reinicia de forma independiente, y la capa de datos permanece inmutable y compartida sin importar qué instancia se suspenda.
+
+---
+
+### ADR-05: Consolidación Productiva en Oracle Cloud (OCI ARM64) + Caddy 2 (Auto-TLS, WAF y API Gateway)
+
+- **Estado:** Aceptado (Despliegue Final Vigente).
+- **Contexto:** El plan gratuito de Render introduce *cold-starts* de 40–60 segundos y limitaciones de memoria que degradan la experiencia SSR y dificultan ejecutar un stack completo de observabilidad (Prometheus, Grafana, Loki, Zipkin y n8n).
+- **Decisión:** Migrar el cómputo de los 6 microservicios y la infraestructura de soporte a una VM **Oracle Cloud Infrastructure (OCI ARM64 Always-On)** orquestada con Docker Compose detrás de **Caddy 2**, manteniendo las bases de datos y mensajería administradas (Supabase PostgreSQL + S3 Storage, MongoDB Atlas, CloudAMQP).
+  - Subdominios unificados bajo `PUBLIC_DOMAIN` (`donatrack.social`): portal web (`donatrack.social`), Developer Portal (`dev.donatrack.social`), API Gateway (`api.donatrack.social`), GraphQL (`graphql.donatrack.social`), Grafana (`grafana.donatrack.social`) y n8n (`n8n.donatrack.social`).
+  - Caddy 2 gestiona certificados TLS automáticos con Let's Encrypt, cabeceras OWASP y reglas WAF perimetrales.
+- **Consecuencias Positivas:** Eliminación de *cold-starts*, latencia estable, HTTPS automático en todos los subdominios y coexistencia del stack completo de observabilidad y automatización.
+
+---
+
+### ADR-06: Observabilidad Integral, Rate Limiting en Dos Capas e Interfaz GraphQL (Entrega 7)
+
+- **Estado:** Aceptado.
+- **Contexto:** Se requiere visibilidad operativa de punta a punta en arquitectura distribuida (métricas, logs, trazas y alertas ante caídas silenciosas), control de abusos de tráfico y consultas flexibles sobre el dominio de donaciones.
+- **Decisión:**
+  1. **Observabilidad:** Micrometer + Prometheus v3.3.0 (histogramas HTTP), Grafana v12.0.0 (tablero de los 4 Golden Signals + Alarma Silenciosa `noDataState: Alerting`), Loki v2.9.8 + Promtail (logs JSON UTC correlacionados con `traceId`/`requestId`), Micrometer Tracing/Brave + Zipkin v3.4 (propagación HTTP, OpenFeign con `feign-micrometer` y RabbitMQ con `setObservationEnabled(true)`) y `willfarrell/autoheal` sobre healthchecks nativos `wget`.
+  2. **Rate Limiting Dual:** Bucket4j 8.10 + Caffeine en `donatrack-web` (`60 rpm`) y en `donatrack-common` (`120 rpm` general en APIs/GraphQL y `20 rpm` anti fuerza bruta en `/auth/login`, `/auth/register`, `/auth/token/exchange`), devolviendo HTTP `429` + `Retry-After`.
+  3. **GraphQL con Anti-IDOR:** Endpoint `POST /graphql` en `donatrack-donaciones` con filtros dinámicos, paginación, `@BatchSize` para evitar N+1, control de titularidad `personaId` y `GraphQLExceptionResolver`.
+- **Consecuencias Positivas:** Diagnóstico en segundos desde un log de Loki hasta la traza completa en Zipkin, protección efectiva contra abuso de tráfico y consultas flexibles sin *over-fetching*.
 
 ---
 
