@@ -1,9 +1,11 @@
 package com.donatrack.web.config;
 
+import com.donatrack.web.security.WebObservabilityMdcFilter;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,6 +18,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -29,12 +32,14 @@ public class WebSecurityConfig {
   private String jwtSecret;
 
   @Bean
-  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain filterChain(
+      HttpSecurity http, WebObservabilityMdcFilter webObservabilityMdcFilter) throws Exception {
     http.csrf(
             csrf ->
                 csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
         .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
+        .addFilterAfter(webObservabilityMdcFilter, SecurityContextHolderFilter.class)
         .headers(
             headers ->
                 headers
@@ -110,5 +115,15 @@ public class WebSecurityConfig {
   @Bean
   public SecurityContextRepository securityContextRepository() {
     return new HttpSessionSecurityContextRepository();
+  }
+
+  /** Evita doble registro en el contenedor Servlet al estar integrado en SecurityFilterChain. */
+  @Bean
+  public FilterRegistrationBean<WebObservabilityMdcFilter> webObservabilityMdcFilterRegistration(
+      WebObservabilityMdcFilter filter) {
+    FilterRegistrationBean<WebObservabilityMdcFilter> registration =
+        new FilterRegistrationBean<>(filter);
+    registration.setEnabled(false);
+    return registration;
   }
 }

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -153,6 +154,26 @@ public class AuthService {
       throw new IllegalArgumentException("Código de intercambio inválido o expirado");
     }
     return construirTokenResponse(entry.usuario());
+  }
+
+  /** Desaloja periódicamente códigos SSO de un solo uso expirados para evitar fugas de memoria. */
+  @Scheduled(fixedRate = 300_000)
+  public int limpiarCodigosExpirados() {
+    return limpiarCodigosExpirados(Instant.now());
+  }
+
+  public int limpiarCodigosExpirados(Instant referencia) {
+    int antes = exchangeCodes.size();
+    exchangeCodes.entrySet().removeIf(e -> e.getValue().expiresAt().isBefore(referencia));
+    int eliminados = antes - exchangeCodes.size();
+    if (eliminados > 0) {
+      log.debug("Desalojados {} códigos SSO expirados de memoria", eliminados);
+    }
+    return eliminados;
+  }
+
+  public int cantidadCodigosPendientes() {
+    return exchangeCodes.size();
   }
 
   public Usuario obtenerOCrearUsuarioSocial(String email, String nombre, String proveedor) {

@@ -106,6 +106,32 @@ class AuthServiceTest {
     assertThrows(IllegalArgumentException.class, () -> authService.exchangeCode(code));
   }
 
+  @Test
+  @DisplayName("Debe desalojar únicamente los códigos SSO expirados de la caché en memoria")
+  void testLimpiarCodigosSsoExpirados() {
+    Usuario usuario =
+        Usuario.builder()
+            .id(UUID.randomUUID())
+            .username("sso_cleanup")
+            .password("none")
+            .nombre("SSO Cleanup")
+            .email("cleanup@gmail.com")
+            .rol(Rol.DONANTE)
+            .build();
+
+    String code = authService.generarCodigoIntercambio(usuario);
+    assertEquals(1, authService.cantidadCodigosPendientes());
+
+    // Con referencia actual (dentro de la ventana de 60s), no debe eliminarse
+    assertEquals(0, authService.limpiarCodigosExpirados(java.time.Instant.now()));
+    assertEquals(1, authService.cantidadCodigosPendientes());
+
+    // Con referencia futura (+120s), debe desalojarse
+    assertEquals(1, authService.limpiarCodigosExpirados(java.time.Instant.now().plusSeconds(120)));
+    assertEquals(0, authService.cantidadCodigosPendientes());
+    assertThrows(IllegalArgumentException.class, () -> authService.exchangeCode(code));
+  }
+
   // Fake in-memory repository to guarantee Java 21-25 agent-agnostic tests
   static class FakeUsuarioRepository implements UsuarioRepository {
     private final Map<UUID, Usuario> db = new HashMap<>();

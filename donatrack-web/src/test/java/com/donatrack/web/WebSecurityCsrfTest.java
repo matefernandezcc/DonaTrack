@@ -10,9 +10,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.donatrack.web.gateway.AuthGateway;
 import com.donatrack.web.gateway.DonacionesGateway;
 import com.donatrack.web.gateway.IncentivosGateway;
 import com.donatrack.web.gateway.LogisticaGateway;
+import com.donatrack.web.gateway.NotificacionesGateway;
 import com.donatrack.web.service.SolicitudOngService;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
@@ -46,11 +48,15 @@ class WebSecurityCsrfTest {
 
   @Autowired private MockMvc mockMvc;
 
+  @MockitoBean private AuthGateway authGateway;
+
   @MockitoBean private DonacionesGateway donacionesGateway;
 
   @MockitoBean private IncentivosGateway incentivosGateway;
 
   @MockitoBean private LogisticaGateway logisticaGateway;
+
+  @MockitoBean private NotificacionesGateway notificacionesGateway;
 
   @MockitoBean private SolicitudOngService solicitudOngService;
 
@@ -234,6 +240,7 @@ class WebSecurityCsrfTest {
             List.of(
                 Map.of("user", "María González", "donations", 12),
                 Map.of("user", "Carlos Rodríguez", "donations", 8)));
+    when(authGateway.listarUsuarios()).thenReturn(List.of());
     when(donacionesGateway.obtenerBeneficiarios()).thenReturn(List.of());
     when(donacionesGateway.obtenerPersonas()).thenReturn(List.of());
     when(donacionesGateway.listarDonaciones(any(), any())).thenReturn(List.of());
