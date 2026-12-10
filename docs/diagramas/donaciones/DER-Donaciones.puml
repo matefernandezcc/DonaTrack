@@ -180,7 +180,31 @@ entity "Foto" as Foto {
   --
   descripcion : VARCHAR(255)
   --
-  url : VARCHAR(500)
+  url : TEXT
+}
+
+entity "SolicitudOng" as SolicitudOng {
+  [PK] solicitud_id
+  --
+  nombre_ong : VARCHAR(255)
+  --
+  cuit : VARCHAR(255)
+  --
+  direccion : VARCHAR(255)
+  --
+  email : VARCHAR(255)
+  --
+  telefono : VARCHAR(255)
+  --
+  responsable : VARCHAR(255)
+  --
+  tipo_entidad : VARCHAR(255)
+  --
+  necesidades : VARCHAR(2000)
+  --
+  estado : VARCHAR(255)
+  --
+  fecha_creacion : TIMESTAMP
 }
 
 entity "HistorialEstado" as HistorialEstado {

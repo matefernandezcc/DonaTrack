@@ -1,10 +1,12 @@
-@startuml DonaTrack_Diagrama_De_Componentes_Y_Despliegue_Entrega7
+@startuml DonaTrack_Diagrama_De_Componentes_Y_Despliegue_Final
+!pragma layout smetana
 left to right direction
 skinparam componentStyle uml2
+skinparam shadowing false
 skinparam nodesep 25
-skinparam ranksep 60
+skinparam ranksep 55
 
-' Colores
+' Paleta alineada a la versión oficial de Lucidchart
 skinparam node {
     BackgroundColor #AED6F1
     BorderColor #5D6D7E
@@ -24,38 +26,46 @@ skinparam rectangle {
 }
 
 ' ========================================================
-' CLIENTE Y CAPA WEB (SSR)
+' CLIENTE Y REVERSE PROXY / API GATEWAY (CADDY v2)
 ' ========================================================
 node "Cliente de Usuario" as N_Client {
-    component "Navegador Web\n(HTML5 / Alpine.js)" as WebBrowser
+    component "Navegador Web / Cliente API\n(HTML5 · SLDS · GraphiQL · Bruno)" as WebBrowser
 }
 
-rectangle "Capa Web & Presentación" #line.dashed {
-    node "Servidor Web (SSR)\n:8080" as N_Web {
-        component "donatrack-web\n(Thymeleaf SSR)" as ModWeb
-        component "Rate Limiting\n(Bucket4j + Caffeine)" as RateLimiter
-        component "Trace Originator\n(Micrometer / Brave)" as WebTracer
-
-        ModWeb ..> RateLimiter : aplica
-        ModWeb ..> WebTracer : genera traceId
+rectangle "Reverse Proxy & Gateway" as RectGateway #line.dashed {
+    node "Servidor API / Borde HTTPS\n(:80 / :443)" as N_Gateway {
+        component "Caddy v2\n(Auto-TLS Let's Encrypt · WAF · Subdominios:\ndonatrack.social · api. · dev. · graphql. · grafana. · n8n.)" as CaddyGateway
     }
 }
 
 ' ========================================================
-' BACKEND MICROSERVICIOS (Core de Dominio)
+' CAPA WEB SSR
 ' ========================================================
-rectangle "Dominio (DonaTrack Microservicios)" #line.dashed {
-    node "Servidor de Auth\n:8004" as N_Auth {
-        component "Servicio de Autenticación\n(donatrack-auth)" as ModAuth
-        component "Generador JWT & Passwords\n(BCrypt / HS256 / OAuth2 SSO)" as ModAuthSecurity
-        ModAuth ..> ModAuthSecurity : usa
+rectangle "Capa Web & Presentación" as RectWeb #line.dashed {
+    node "Servidor Web SSR\n:8080" as N_Web {
+        component "donatrack-web\n(Thymeleaf SSR · Dual Layout Público/SLDS · CSRF · CSP)" as ModWeb
+        component "Rate Limiting\n(Bucket4j + Caffeine · 60 rpm)" as WebRateLimiter
+        component "Observabilidad & Seguridad Web\n(Brave Root Span · MDC · Entropía)" as WebObsSec
+
+        ModWeb ..> WebRateLimiter : aplica
+        ModWeb ..> WebObsSec : instrumenta
+    }
+}
+
+' ========================================================
+' DOMINIO (DONATRACK BACKEND MICROSERVICIOS)
+' ========================================================
+rectangle "Dominio (DonaTrack Backend)\n[donatrack-common: JWT HS256 / X-Service-Key / RBAC / ApiRateLimitingFilter]" as RectBackend #line.dashed {
+
+    node "Servidor Auth\n:8004" as N_Auth {
+        component "donatrack-auth\n(JWT HS256 · BCrypt · OAuth2 SSO Google/GitHub)" as ModAuth
     }
 
-    node "Servidor de Donaciones\n:8000" as N_Donaciones {
+    node "Servidor Donaciones\n:8000" as N_Donaciones {
         component "Servicio de Donaciones\n(donatrack-donaciones)" as ModDonaciones
-        component "GraphQL Engine\n(/graphql)" as GraphQLEngine
-        component "Broker de Logística\n(LogisticaBrokerAdapter)" as BrokerLogistica
-        
+        component "API GraphQL\n(/graphql · Anti-IDOR · @BatchSize)" as GraphQLEngine
+        component "Broker de Logística\n(LogisticaBrokerAdapter · Feign + Fallback)" as BrokerLogistica
+
         ModDonaciones ..> GraphQLEngine : expone
         ModDonaciones ..> BrokerLogistica : usa
     }
@@ -63,211 +73,171 @@ rectangle "Dominio (DonaTrack Microservicios)" #line.dashed {
     node "Servidor de Incentivos\n:8001" as N_Incentivos {
         component "Servicio de Incentivos\n(donatrack-incentivos)" as ModIncentivos
     }
-    
+
     node "Servidor de Logística (Local - Fallback)\n:8002" as N_Logistica_Local {
         component "Servicio de Logística\n(donatrack-logistica)" as ModLogisticaLocal
     }
-    
-    node "Servidor de Notificaciones\n:8003" as N_Notificaciones {
+
+    node "Serv Notificaciones\n:8003" as N_Notificaciones {
         component "Servicio de Notificaciones\n(donatrack-notificaciones)" as ModNotificaciones
     }
 }
 
-' Nodos de Nube para Logistica Principal (2 Instancias)
-rectangle "Despliegue en la Nube (Render)" #line.dashed {
-    node "Servidor en Nube (Render - Instancia 1)" as N_Logistica_Nube1 {
-        component "Servicio de Logística\n(Instancia 1)" as ModLogisticaNube1
-    }
-    node "Servidor en Nube (Render - Instancia 2)" as N_Logistica_Nube2 {
-        component "Servicio de Logística\n(Instancia 2)" as ModLogisticaNube2
+' ========================================================
+' SERVIDOR OCI (ORACLE CLOUD INFRASTRUCTURE ARM64)
+' ========================================================
+rectangle "Servidor OCI (Despliegue Productivo Always-On)" as RectOCI #line.dashed {
+    node "Server Oracle Cloud (OCI ARM64)\nDocker Compose Stack" as N_OCI {
+        component "Servicio de Logística (OCI)\n+ Microservicios + Caddy + Observabilidad" as ModLogisticaOCI
     }
 }
 
 ' ========================================================
-' CLUSTER DE OBSERVABILIDAD & AUTO-RECUPERACIÓN
+' OBSERVABILIDAD & RESILIENCIA
 ' ========================================================
-rectangle "Cluster de Observabilidad & Resiliencia" #line.dashed {
-    node "Prometheus Server\n:9090" as N_Prometheus {
-        component "Prometheus v3.3.0\n(Scrape /actuator/prometheus)" as ModPrometheus
+rectangle "Observabilidad & Resiliencia" as RectObs #line.dashed {
+    node "Componentes de Observabilidad\n(Docker Network)" as N_Obs {
+        component "Prometheus v3.3.0 (:9090)\n(Métricas /actuator/prometheus · Alertas RNF)" as ModPrometheus
+        component "Grafana v12.0.0 (:3000)\n(Monitoreo 4 Golden Signals · Alarma Silenciosa)" as ModGrafana
+        component "Loki v2.9.8 + Promtail (:3100)\n(Agregación de Logs JSON UTC + traceId)" as ModLoki
+        component "Zipkin v3.4 (:9411)\n(Trazas Distribuidas HTTP + AMQP / Brave)" as ModZipkin
+        component "Autoheal (willfarrell/autoheal)\n(Healthcheck wget · Restart automático)" as ModAutoheal
     }
 
-    node "Grafana Server\n:3000" as N_Grafana {
-        component "Grafana v12.0.0\n(Métricas + Logs + Trazas)" as ModGrafana
-    }
-
-    node "Loki Server\n:3100" as N_Loki {
-        component "Loki v2.9.8\n(Agregación de Logs JSON)" as ModLoki
-    }
-
-    node "Promtail Collector" as N_Promtail {
-        component "Promtail v2.9.8\n(Docker Stdout Scraper)" as ModPromtail
-    }
-
-    node "Zipkin Server\n:9411" as N_Zipkin {
-        component "Zipkin v3.4\n(Distributed Tracing / Spans)" as ModZipkin
-    }
-
-    node "Supervisor Docker Autoheal" as N_Autoheal {
-        component "willfarrell/autoheal\n(Auto-restart contenedores unhealth)" as ModAutoheal
-    }
+    ModGrafana --> ModPrometheus : PromQL
+    ModGrafana --> ModLoki : LogQL
+    ModGrafana --> ModZipkin : Traces
 }
 
 ' ========================================================
-' PERFILES DE PERSISTENCIA Y MENSAJERÍA
+' PROFILE: LOCAL (DOCKER NODES)
 ' ========================================================
-rectangle "Profile: local" as ProfileLocal #line.dashed {
-    () "Mongo :27017" as Port_Mongo_Local
-    () "AMQP :5672" as Port_AMQP_Local
+rectangle "Profile: local (Docker Nodes)" as ProfileLocal #line.dashed {
     () "JPA :5432" as Port_JPA_Local
+    () "AMQP :5672" as Port_AMQP_Local
+    () "Mongo :27017" as Port_Mongo_Local
 
+    node "Docker PostgreSQL\n:5432" as N_DB_Local {
+        component "PostgreSQL Local\n(schemas: donaciones, incentivos, notif, auth)" as DB_Local
+    }
+    node "Docker RabbitMQ\n:5672 / :15672" as N_BrokerMQ_Local {
+        component "RabbitMQ Local\n(Observation Tracing Enabled)" as RabbitMQ_Local
+    }
     node "Docker MongoDB\n:27017" as N_Mongo_Local {
         component "MongoDB Local\n(donatrack_logistica)" as Mongo_Local
     }
-    node "Docker RabbitMQ\n:5672/:15672" as N_BrokerMQ_Local {
-        component "RabbitMQ Local\n(Observation Tracing Enabled)" as RabbitMQ_Local
-    }
-    node "Docker PostgreSQL\n:5432" as N_DB_Local {
-        component "PostgreSQL Local\n(schemas: auth, donaciones, incentivos, notif)" as DB_Local
-    }
-    
-    Port_Mongo_Local ----(0---- Mongo_Local
-    Port_AMQP_Local ----(0---- RabbitMQ_Local
+
     Port_JPA_Local ----(0---- DB_Local
-    
-    Port_Mongo_Local -[hidden]left-> Port_AMQP_Local
-    Port_AMQP_Local -[hidden]left-> Port_JPA_Local
-
-    N_Mongo_Local -[hidden]left-> N_BrokerMQ_Local
-    N_BrokerMQ_Local -[hidden]left-> N_DB_Local
+    Port_AMQP_Local ----(0---- RabbitMQ_Local
+    Port_Mongo_Local ----(0---- Mongo_Local
 }
 
-rectangle "Profile: prod" as ProfileProd #line.dashed {
+' ========================================================
+' PROFILE: PROD (CLOUD NODES)
+' ========================================================
+rectangle "Profile: prod (Cloud Nodes)" as ProfileProd #line.dashed {
+    () "JPA + S3 Supabase" as Port_JPA_Cloud
+    () "AMQP TLS :5671" as Port_AMQP_Cloud
     () "Mongo Atlas" as Port_Mongo_Cloud
-    () "AMQP CloudAMQP" as Port_AMQP_Cloud
-    () "JPA Supabase" as Port_JPA_Cloud
 
-    node "MongoDB Atlas\n(donatrack.ofn4ag4)" as N_Mongo_Cloud {
-        component "MongoDB Atlas Cluster\n(donatrack_logistica)" as Mongo_Cloud
+    node "Supabase + BucketS3" as N_DB_Cloud {
+        component "PostgreSQL Supabase\n(schemas: donaciones, incentivos, notif, auth)" as DB_Cloud
+        component "Supabase S3 Storage\n(Remitos y Fotos · Validación Magic Bytes)" as S3_Cloud
     }
-    node "CloudAMQP\n(jackal.rmq.cloudamqp.com)" as N_BrokerMQ_Cloud {
-        component "CloudAMQP (RabbitMQ)" as RabbitMQ_Cloud
+    node "RabbitMQ (CloudAMQP)" as N_BrokerMQ_Cloud {
+        component "CloudAMQP (RabbitMQ)\n(Exchanges: donaciones · logistica)" as RabbitMQ_Cloud
     }
-    node "Supabase PostgreSQL\n(AWS us-east-1)" as N_DB_Cloud {
-        component "PostgreSQL Supabase\n(schemas: auth, donaciones, incentivos, notif)" as DB_Cloud
+    node "MongoDB Atlas" as N_Mongo_Cloud {
+        component "MongoDB Atlas Cluster\n(donatrack_logistica · 6 colecciones)" as Mongo_Cloud
     }
-    
-    Port_Mongo_Cloud ----(0---- Mongo_Cloud
-    Port_AMQP_Cloud ----(0---- RabbitMQ_Cloud
+
     Port_JPA_Cloud ----(0---- DB_Cloud
-    
-    Port_Mongo_Cloud -[hidden]left-> Port_AMQP_Cloud
-    Port_AMQP_Cloud -[hidden]left-> Port_JPA_Cloud
-
-    N_Mongo_Cloud -[hidden]left-> N_BrokerMQ_Cloud
-    N_BrokerMQ_Cloud -[hidden]left-> N_DB_Cloud
-}
-
-ProfileLocal -[hidden]left-> ProfileProd
-
-' Servicios Externos
-node "Servidor de n8n" as N_n8n {
-    component "Servidor n8n\n(Automatización)" as n8n
-}
-
-node "Servidores de APIs 1....N" as N_SaaSNotif {
-    component "APIs Notificaciones\n(Twilio, SendGrid, Meta)" as SaaSNotif
-}
-
-node "Servidor de Planificación Externo" as N_Planificador {
-    component "Motor de Rutas (Simulado)" as PlanificadorExterno
+    Port_JPA_Cloud ----(0---- S3_Cloud
+    Port_AMQP_Cloud ----(0---- RabbitMQ_Cloud
+    Port_Mongo_Cloud ----(0---- Mongo_Cloud
 }
 
 ' ========================================================
-' CONEXIONES (Ball-and-Socket: ----(0----)
+' SERVICIOS Y NODOS EXTERNOS
+' ========================================================
+rectangle "Servicios y Nodos Externos" as RectExt #line.dashed {
+    node "Servidor de n8n\n(:5678 / n8n.donatrack.social)" as N_n8n {
+        component "Servidor n8n\n(Automatización: Insignias, Podio, Chatbot)" as n8n
+    }
+    node "Servidores de APIs 1..N" as N_SaaSNotif {
+        component "APIs Notificaciones\n(SendGrid, Meta/WhatsApp, Twilio, Discord)" as SaaSNotif
+    }
+    node "Servidor de Planificación Externo" as N_Planificador {
+        component "Motor de Rutas (Simulado)\n(Lotes <= 100 · Callback)" as PlanificadorExterno
+    }
+}
+
+' ========================================================
+' CONEXIONES PRINCIPALES
 ' ========================================================
 
-' 0. Cliente Web a Servidor Web SSR
-WebBrowser ----(0---- ModWeb : "HTTPS (HTML/Render)"
+' 1. Borde / Reverse Proxy Caddy
+WebBrowser ----(0---- CaddyGateway : "HTTPS (TLS)"
+CaddyGateway ----(0---- ModWeb : "donatrack.social"
+CaddyGateway ----(0---- ModDonaciones : "api. / dev. / graphql."
+CaddyGateway ----(0---- ModAuth : "api./auth"
+CaddyGateway ----(0---- ModGrafana : "grafana.donatrack.social"
+CaddyGateway ----(0---- n8n : "n8n.donatrack.social"
 
-' 1. Web SSR a Microservicios Backend (REST / JWT / Internal API Key)
-ModWeb ----(0---- ModAuth : "HTTP REST (Login/Registro/JWT)"
-ModWeb ----(0---- ModDonaciones : "HTTP REST / GraphQL"
-ModWeb ----(0---- ModIncentivos : "HTTP REST (Rankings)"
-ModWeb ----(0---- ModLogisticaLocal : "HTTP REST (Rutas)"
+' 2. Web SSR -> Microservicios Backend (JWT / X-Service-Key - RBAC)
+ModWeb ----(0---- ModAuth : "HTTP REST (Login / SSO / JWT)"
+ModWeb ----(0---- ModDonaciones : "HTTP REST / GraphQL (JWT · RBAC)"
+ModWeb ----(0---- ModIncentivos : "HTTP REST (Misiones / Ranking)"
+ModWeb ----(0---- ModLogisticaLocal : "HTTP REST (Flota / Rutas)"
 ModWeb ----(0---- ModNotificaciones : "HTTP REST (Alertas)"
 
-' 2. Observabilidad: Prometheus Scrapes Actuators
-ModPrometheus ----(0---- ModWeb : "GET /actuator/prometheus"
-ModPrometheus ----(0---- ModAuth : "GET /actuator/prometheus"
-ModPrometheus ----(0---- ModDonaciones : "GET /actuator/prometheus"
-ModPrometheus ----(0---- ModIncentivos : "GET /actuator/prometheus"
-ModPrometheus ----(0---- ModLogisticaLocal : "GET /actuator/prometheus"
-ModPrometheus ----(0---- ModNotificaciones : "GET /actuator/prometheus"
+' 3. Broker de Logística (OCI + Fallback Local)
+BrokerLogistica ----(0---- ModLogisticaOCI : "HTTP POST (Feign + TraceId)"
+BrokerLogistica ----(0---- ModLogisticaLocal : "HTTP POST (Fallback Local)"
 
-' 3. Observabilidad: Grafana Datasources (Métricas, Logs y Trazas)
-ModGrafana ----(0---- ModPrometheus : "PromQL Queries"
-ModGrafana ----(0---- ModLoki : "LogQL Queries"
-ModGrafana ----(0---- ModZipkin : "Traces Lookup"
-ModPromtail ....> ModLoki : "Push Docker Stdout Logs (:3100)"
+' 4. Observabilidad & Healthcheck
+ModPrometheus ....> RectBackend : "Scrape /actuator/prometheus"
+ModPrometheus ....> ModWeb : "Scrape /actuator/prometheus"
+RectBackend ....> ModZipkin : "Métricas / Logs / Trazas (Brave)"
+ModWeb ....> ModZipkin : "Root Span (Brave)"
+RectBackend ....> ModLoki : "Logs JSON stdout (Promtail)"
+ModAutoheal ....> RectBackend : "Healthcheck (wget)"
+ModAutoheal ....> ModWeb : "Healthcheck (wget)"
 
-' 4. Observabilidad: Trazas Distribuidas a Zipkin (HTTP Reporter)
-ModWeb ....> ModZipkin : "POST /api/v2/spans (Zipkin Brave)"
-ModAuth ....> ModZipkin : "POST /api/v2/spans"
-ModDonaciones ....> ModZipkin : "POST /api/v2/spans"
-ModIncentivos ....> ModZipkin : "POST /api/v2/spans"
-ModLogisticaLocal ....> ModZipkin : "POST /api/v2/spans"
-ModNotificaciones ....> ModZipkin : "POST /api/v2/spans"
-
-' 5. Supervisor Autoheal monitorea Docker Healthchecks
-ModAutoheal ....> ModWeb : "/var/run/docker.sock (wget healthcheck)"
-ModAutoheal ....> ModDonaciones : "docker restart si unhealth"
-ModAutoheal ....> ModLogisticaLocal : "docker restart si unhealth"
-
-' 6. Conexiones Profile: local unificadas en puertos
+' 5. Persistencia Políglota y Mensajería (Profile: local y prod)
 ModAuth ----(0---- Port_JPA_Local
 ModDonaciones ----(0---- Port_JPA_Local
 ModIncentivos ----(0---- Port_JPA_Local
 ModNotificaciones ----(0---- Port_JPA_Local
+
+ModAuth ----(0---- Port_JPA_Cloud
+ModDonaciones ----(0---- Port_JPA_Cloud
+ModIncentivos ----(0---- Port_JPA_Cloud
+ModNotificaciones ----(0---- Port_JPA_Cloud
+ModLogisticaLocal ----(0---- Port_JPA_Cloud : "Remitos S3"
+ModLogisticaOCI ----(0---- Port_JPA_Cloud : "Remitos S3"
 
 ModDonaciones ----(0---- Port_AMQP_Local
 ModIncentivos ----(0---- Port_AMQP_Local
 ModNotificaciones ----(0---- Port_AMQP_Local
 ModLogisticaLocal ----(0---- Port_AMQP_Local
 
-ModLogisticaLocal ----(0---- Port_Mongo_Local
-
-' 7. Conexiones Profile: prod unificadas en puertos
-ModAuth ----(0---- Port_JPA_Cloud
-ModDonaciones ----(0---- Port_JPA_Cloud
-ModIncentivos ----(0---- Port_JPA_Cloud
-ModNotificaciones ----(0---- Port_JPA_Cloud
-
 ModDonaciones ----(0---- Port_AMQP_Cloud
 ModIncentivos ----(0---- Port_AMQP_Cloud
 ModNotificaciones ----(0---- Port_AMQP_Cloud
-ModLogisticaLocal ----(0---- Port_AMQP_Cloud
-ModLogisticaNube1 ----(0---- Port_AMQP_Cloud
-ModLogisticaNube2 ----(0---- Port_AMQP_Cloud
+ModLogisticaOCI ----(0---- Port_AMQP_Cloud
 
-ModLogisticaLocal ----(0---- Port_Mongo_Cloud
-ModLogisticaNube1 ----(0---- Port_Mongo_Cloud
-ModLogisticaNube2 ----(0---- Port_Mongo_Cloud
+ModLogisticaLocal ----(0---- Port_Mongo_Local
+ModLogisticaOCI ----(0---- Port_Mongo_Cloud
 
-' 8. Broker de Logística (Feign Clients)
-BrokerLogistica ----(0---- ModLogisticaNube1 : "HTTP POST (Prioridad 1)"
-BrokerLogistica ----(0---- ModLogisticaNube2 : "HTTP POST (Prioridad 2)"
-BrokerLogistica ----(0---- ModLogisticaLocal : "HTTP POST (Fallback Local)"
-
-' 9. Planificador Externo (Callback)
-ModLogisticaNube1 ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
-ModLogisticaNube2 ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
-PlanificadorExterno ----(0---- ModWeb : "HTTP POST (Callback)"
+' 6. Planificador Externo y n8n
 ModLogisticaLocal ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
+ModLogisticaOCI ----(0---- PlanificadorExterno : "HTTP POST (Solicitud)"
+PlanificadorExterno ----(0---- ModLogisticaOCI : "HTTP POST (Callback)"
 
-' 10. Integraciones n8n y Redes
-ModIncentivos ----(0---- n8n : "POST Webhook"
+ModIncentivos ----(0---- n8n : "POST Webhook (Insignia / Podio)"
 ModNotificaciones ----(0---- n8n : "POST Webhook (Notificación)"
-n8n ----(0---- ModWeb : "PATCH / PUT"
-n8n ----(0---- SaaSNotif : "Despacha SMS/WA/Email"
+ModWeb ----(0---- n8n : "POST Webhook (Chatbot)"
+n8n ----(0---- SaaSNotif : "Despacha SMS / WA / Email / Discord"
 
 @enduml

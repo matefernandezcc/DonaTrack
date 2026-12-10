@@ -1,0 +1,45 @@
+@startuml Secuencia_Donacion_Matchmaking_Incentivos
+!pragma layout smetana
+autonumber
+skinparam shadowing false
+
+actor "Persona Administradora\n(Backoffice SLDS)" as Admin
+participant "donatrack-web\n(AdminController)" as Web
+participant "donatrack-donaciones\n(DonacionController + MatchmakerService)" as Donaciones
+database "PostgreSQL\n(schema: donaciones)" as DBDon
+queue "RabbitMQ / CloudAMQP\n(donaciones.exchange)" as MQ
+participant "donatrack-incentivos\n(IncentivosListener + PerfilDonante)" as Incentivos
+database "PostgreSQL\n(schema: incentivos)" as DBInc
+participant "donatrack-notificaciones\n(NotificacionesListener)" as Notif
+participant "n8n\n(Workflows Difusión)" as N8N
+
+== 1. Recepción y Segmentación de Donación ==
+Admin -> Web : POST /app/admin/donaciones (Formulario SLDS + CSRF)
+Web -> Donaciones : POST /api/donaciones (Bearer JWT + TraceId)
+Donaciones -> Donaciones : ProcesadorCargaInicial segmenta DonacionOriginal\npor subcategoría (Strategy)
+Donaciones -> DBDon : Persistir DonacionOriginal + Donaciones (EN_DEPOSITO) + Bienes
+DBDon --> Donaciones : OK
+Donaciones --> Web : 201 Created
+Web --> Admin : Toast SLDS "Donación registrada y segmentada"
+
+== 2. Matchmaking y Asignación ==
+Admin -> Web : POST /app/admin/matchmaking/asignar
+Web -> Donaciones : POST /api/donaciones/{id}/asignar\n(CompatibilidadSemantica / PrioridadASubAtendidos)
+Donaciones -> DBDon : Actualizar estado -> ASIGNADA + vincular Necesidad/Periodo
+Donaciones -> MQ : publish("donacion.asignada", event + traceId)
+Donaciones --> Web : 200 OK
+
+par Procesamiento Asíncrono Desacoplado (Observation Tracing)
+    MQ -> Notif : consume("donacion.asignada")
+    Notif -> Notif : NotificadorService (Email / WhatsApp / Discord)
+    Notif -> N8N : POST Webhook Notificador Real
+else Impacto en Gamificación (al confirmarse entrega)
+    MQ -> Incentivos : consume("donacion.entregada")
+    Incentivos -> Incentivos : RegistrarActividadDonacionUseCase\nEvalúa misiones secuenciales e insignias
+    Incentivos -> DBInc : Persistir MetricasDonante + ProgresoMision + InsigniaObtenida
+    opt Insignia obtenida o cambio de categoría
+        Incentivos -> N8N : POST Webhook /insignia-otorgada (difusión Discord)
+    end
+end
+
+@enduml

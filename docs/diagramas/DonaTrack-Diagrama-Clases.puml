@@ -3,16 +3,12 @@ skinparam classAttributeIconSize 0
 skinparam linetype ortho
 
 note as JPANote
-  **Nota de Entrega 4:**
-  Las clases de dominio reflejadas en este diagrama
-  han sido mapeadas físicamente a **Entities JPA**.
-  Las estrategias de herencia utilizadas son:
-  - Persona / Roles: ""JOINED""
-  - Necesidad: ""SINGLE_TABLE""
-  
-  Los Detalles físicos exactos de la BD (esquemas aislados, 
-  claves foráneas, tipos y timestamps) 
-  se encuentran detallados en los **DER físicos** por cada servicio.
+  **Nota de Entrega Final (Persistencia Políglota):**
+  - Servicios **Donaciones, Incentivos, Notificaciones y Auth**: mapeados a **PostgreSQL 15** vía **JPA/Hibernate**
+    (esquemas aislados `donaciones`, `incentivos`, `notificaciones`, `auth`). Herencia `JOINED` (Persona/Roles) y `SINGLE_TABLE` (Necesidad).
+  - Servicio **Logística**: mapeado a **MongoDB 7.0** vía **Spring Data MongoDB (ODM)** con agregado documental `RutaDeReparto`
+    y almacenamiento de fotos/remitos en **Supabase S3 Storage**.
+  - Los detalles físicos exactos se encuentran en los **DER físicos** por cada microservicio.
 end note
 package "servicio de Donaciones"{
     package "Gestión de Personas" {
@@ -656,6 +652,46 @@ package "Servicio de Notificaciones" {
     NotificacionFactory ..> Notificacion : crea >
     Notificacion --> Evento : posee >
     Evento --> TipoEvento : posee >
+}
+
+package "Servicio de Autenticación (donatrack-auth)" {
+
+    enum RolUsuario {
+        ADMIN
+        DONANTE
+        BENEFICIARIA
+    }
+
+    class Usuario {
+        - id: UUID
+        - username: String
+        - password: String
+        - nombre: String
+        - email: String
+        - rol: RolUsuario
+        - personaId: UUID
+        - proveedorOAuth: String
+        - descripcion: String
+        - ubicacion: String
+        - fechaCreacion: LocalDateTime
+    }
+
+    class AuthService {
+        + login(username: String, password: String): TokenResponse
+        + register(request: RegisterRequest): TokenResponse
+        + generarCodigoIntercambio(usuario: Usuario): String
+        + intercambiarCodigo(codigo: String): TokenResponse
+        + limpiarCodigosExpirados(): void
+    }
+
+    class JwtService {
+        + generarToken(usuario: Usuario): String
+        + validarToken(token: String): boolean
+    }
+
+    Usuario --> RolUsuario : posee >
+    AuthService --> JwtService : emite HS256 >
+    AuthService ..> Usuario : gestiona >
 }
 
 @enduml

@@ -1,0 +1,80 @@
+@startuml DC-Auth
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Servicio de Autenticación (donatrack-auth :8004)" {
+
+    enum Rol {
+        ADMIN
+        DONANTE
+        BENEFICIARIA
+    }
+
+    class Usuario {
+        - id: UUID
+        - username: String
+        - password: String
+        - nombre: String
+        - email: String
+        - rol: Rol
+        - personaId: UUID
+        - proveedorOAuth: String
+        - descripcion: String
+        - ubicacion: String
+        - fechaCreacion: LocalDateTime
+    }
+
+    class AuthService {
+        - usuarioRepository: UsuarioRepository
+        - passwordEncoder: PasswordEncoder
+        - jwtService: JwtService
+        - codigosIntercambio: Map<String, CodigoTemporal>
+        + login(username: String, password: String): TokenResponse
+        + register(request: RegisterRequest): TokenResponse
+        + generarCodigoIntercambio(usuario: Usuario): String
+        + intercambiarCodigo(codigo: String): TokenResponse
+        + obtenerOCrearUsuarioSocial(email: String, nombre: String, proveedor: String): Usuario
+        + actualizarPerfil(usuarioId: UUID, datos: Map): UserInfoDto
+        + cambiarRol(usuarioId: UUID, nuevoRol: Rol): UserInfoDto
+        + limpiarCodigosExpirados(): void
+    }
+
+    class JwtService {
+        - secretKey: String
+        - expirationMs: long
+        + generarToken(usuario: Usuario): String
+        + validarToken(token: String): boolean
+        + extraerClaims(token: String): Claims
+    }
+
+    interface UsuarioRepository {
+        + findByUsername(username: String): Optional<Usuario>
+        + findByEmail(email: String): Optional<Usuario>
+        + findById(id: UUID): Optional<Usuario>
+        + save(usuario: Usuario): Usuario
+    }
+
+    class AuthController {
+        + login(request: LoginRequest): ResponseEntity<TokenResponse>
+        + register(request: RegisterRequest): ResponseEntity<TokenResponse>
+        + exchangeToken(request: ExchangeRequest): ResponseEntity<TokenResponse>
+        + me(auth: Authentication): ResponseEntity<UserInfoDto>
+        + listarUsuarios(): ResponseEntity<List<UserInfoDto>>
+        + cambiarRol(id: UUID, body: Map): ResponseEntity<UserInfoDto>
+    }
+
+    class SecurityConfig {
+        + securityFilterChain(http: HttpSecurity): SecurityFilterChain
+        + passwordEncoder(): PasswordEncoder
+    }
+
+    Usuario --> Rol : tiene >
+    AuthController --> AuthService : delega >
+    AuthService --> UsuarioRepository : persiste >
+    AuthService --> JwtService : firma HS256 >
+    AuthService ..> Usuario : gestiona >
+    SecurityConfig ..> AuthService : protege endpoints >
+}
+
+@enduml

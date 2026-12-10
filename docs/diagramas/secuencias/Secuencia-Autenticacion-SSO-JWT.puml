@@ -1,0 +1,39 @@
+@startuml Secuencia_Autenticacion_SSO_JWT
+!pragma layout smetana
+autonumber
+skinparam shadowing false
+
+actor "Usuario\n(Donante / ONG / Admin)" as User
+participant "Caddy v2\n(TLS + WAF)" as Caddy
+participant "donatrack-web\n(RateLimitingFilter + CSRF)" as Web
+participant "donatrack-auth\n(ApiRateLimitingFilter + AuthController)" as Auth
+participant "JwtService\n(HS256)" as Jwt
+database "PostgreSQL\n(auth.usuarios)" as DB
+participant "donatrack-donaciones\n(ServiceSecurityFilter + GraphQL/REST)" as Donaciones
+
+== Autenticación (Login Local o OAuth2 SSO Exchange) ==
+User -> Caddy : POST /login (o callback OAuth2 SSO)
+Caddy -> Web : Proxy HTTPS (headers OWASP + WAF OK)
+Web -> Web : Validar Bucket4j (60 rpm) y token CSRF
+Web -> Auth : POST /auth/login (o POST /auth/token/exchange)
+Auth -> Auth : ApiRateLimitingFilter (20 rpm anti fuerza bruta)
+Auth -> DB : Buscar usuario por username / email
+DB --> Auth : Usuario (BCrypt hash, rol, personaId)
+Auth -> Auth : Verificar BCrypt (o código temporal SSO 1 uso)
+Auth -> Jwt : generarToken(usuario: sub, rol, personaId, exp)
+Jwt --> Auth : Bearer JWT (firmado HMAC-SHA256)
+Auth --> Web : 200 OK { token, usuario }
+Web -> Web : Guardar JWT en HttpSession server-side\n(Cookie JSESSIONID HttpOnly, Secure, SameSite=Lax)
+Web --> User : 302 Redirect a Portal (/app/donante | /app/beneficiaria | /app/admin)
+
+== Consumo Protegido de Microservicios (RBAC + Anti-IDOR + TraceId) ==
+User -> Caddy : GET /app/donante (con Cookie JSESSIONID)
+Caddy -> Web : Forward Request
+Web -> Donaciones : POST /graphql o GET /api/donaciones\nAuthorization: Bearer <JWT>\nX-B3-TraceId: <traceId>
+Donaciones -> Donaciones : ApiRateLimitingFilter (120 rpm)
+Donaciones -> Donaciones : ServiceSecurityFilter valida firma HS256 y expiración
+Donaciones -> Donaciones : Control RBAC + Anti-IDOR (personaId == propietario o ADMIN)
+Donaciones --> Web : 200 OK (datos filtrados por titularidad)
+Web --> User : 200 OK (HTML SSR Thymeleaf)
+
+@enduml

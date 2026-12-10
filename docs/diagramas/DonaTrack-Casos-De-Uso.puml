@@ -1,0 +1,117 @@
+@startuml DonaTrack_CasosDeUso_General
+!pragma layout smetana
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Usuario Público" as Publico
+actor "Persona Donante" as Donante
+actor "Entidad Beneficiaria" as Entidad
+actor "Chofer / Logística" as Chofer
+actor "Persona Administradora" as Admin
+actor "Sistema / Scheduler" as Sistema
+
+package "Plataforma DonaTrack (Web SSR + Microservicios + GraphQL + n8n)" {
+
+    package "Portal Público y Autenticación (web + auth)" {
+        usecase "Explorar landing, impacto y mapa de entregas" as UC_Landing
+        usecase "Postular nueva ONG beneficiaria" as UC_PostularONG
+        usecase "Rastrear remito digital / calcular impacto" as UC_Rastreo
+        usecase "Consultar chatbot / copiloto asistente" as UC_Chatbot
+        usecase "Registrarse en la plataforma" as UC_Registro
+        usecase "Iniciar sesión (Local / OAuth2 SSO Google & GitHub)" as UC_Login
+        usecase "Gestionar perfil de usuario" as UC_Perfil
+    }
+
+    package "Donaciones y Matchmaking (donaciones + GraphQL)" {
+        usecase "Registrar donación y segmentar bienes" as UC_CrearDonacion
+        usecase "Consultar y filtrar donaciones (REST / GraphQL)" as UC_FiltrarDonaciones
+        usecase "Navegar catálogo de entidades beneficiarias" as UC_CatalogoONG
+        usecase "Registrar necesidades (recurrentes / extraordinarias)" as UC_Necesidades
+        usecase "Ejecutar matchmaking y asignar donaciones" as UC_Matchmaking
+        usecase "Auditar donaciones vencidas en depósito" as UC_Vencidos
+        usecase "Importar donantes masivamente vía CSV (+10.000)" as UC_ImportarCSV
+        usecase "Gestionar usuarios y aprobar solicitudes ONG" as UC_GestionUsuarios
+        usecase "Renovar períodos de necesidades recurrentes" as UC_RenovarPeriodos
+    }
+
+    package "Logística y Trazabilidad (logistica + S3)" {
+        usecase "Administrar flota de camiones y choferes" as UC_Flota
+        usecase "Planificar rutas de reparto (lotes + callback)" as UC_PlanificarRutas
+        usecase "Iniciar ruta de reparto" as UC_IniciarRuta
+        usecase "Seguir camión y entregas en mapa interactivo" as UC_MapaTracking
+        usecase "Confirmar recepción de entrega con fotos (S3)" as UC_ConfirmarEntrega
+        usecase "Reportar entrega fallida y replanificar" as UC_ReportarFalla
+    }
+
+    package "Incentivos y Gamificación (incentivos + n8n)" {
+        usecase "Consultar categoría, misiones e insignias" as UC_Incentivos
+        usecase "Visualizar ranking mensual de donantes" as UC_Ranking
+        usecase "Difundir insignias y podio vía n8n / Discord" as UC_DifusionN8n
+    }
+
+    package "Notificaciones y Observabilidad (notificaciones + Grafana)" {
+        usecase "Recibir notificaciones multicanal (Email/SMS/WA/Discord)" as UC_Notificaciones
+        usecase "Notificar inactividad de donante (+20 días)" as UC_Inactividad
+        usecase "Monitorear 4 Golden Signals, logs, trazas y alertas" as UC_Observabilidad
+    }
+}
+
+' Usuario Público
+Publico --> UC_Landing
+Publico --> UC_PostularONG
+Publico --> UC_Rastreo
+Publico --> UC_Chatbot
+Publico --> UC_Registro
+Publico --> UC_Login
+
+' Persona Donante
+Donante --> UC_Login
+Donante --> UC_Perfil
+Donante --> UC_CrearDonacion
+Donante --> UC_FiltrarDonaciones
+Donante --> UC_CatalogoONG
+Donante --> UC_Incentivos
+Donante --> UC_MapaTracking
+Donante --> UC_Notificaciones
+Donante --> UC_Chatbot
+
+' Entidad Beneficiaria
+Entidad --> UC_Login
+Entidad --> UC_Perfil
+Entidad --> UC_Necesidades
+Entidad --> UC_FiltrarDonaciones
+Entidad --> UC_MapaTracking
+Entidad --> UC_ConfirmarEntrega
+Entidad --> UC_Notificaciones
+
+' Chofer / Logística
+Chofer --> UC_IniciarRuta
+Chofer --> UC_ConfirmarEntrega
+Chofer --> UC_ReportarFalla
+
+' Persona Administradora
+Admin --> UC_Login
+Admin --> UC_CrearDonacion
+Admin --> UC_Matchmaking
+Admin --> UC_Vencidos
+Admin --> UC_ImportarCSV
+Admin --> UC_GestionUsuarios
+Admin --> UC_Flota
+Admin --> UC_PlanificarRutas
+Admin --> UC_Ranking
+Admin --> UC_Observabilidad
+
+' Sistema / Scheduler / Eventos
+Sistema --> UC_RenovarPeriodos
+Sistema --> UC_DifusionN8n
+Sistema --> UC_Inactividad
+Sistema --> UC_Notificaciones
+
+' Relaciones include / extend
+UC_ConfirmarEntrega ..> UC_Notificaciones : <<include>>
+UC_Matchmaking ..> UC_Notificaciones : <<include>>
+UC_IniciarRuta ..> UC_Notificaciones : <<include>>
+UC_ConfirmarEntrega ..> UC_DifusionN8n : <<extend>>
+
+@enduml

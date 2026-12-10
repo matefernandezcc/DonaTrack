@@ -60,5 +60,4 @@ Admin --> UC_A4
 Admin --> UC_A4_2
 Admin --> UC_A7
 
-@endif
 @enduml

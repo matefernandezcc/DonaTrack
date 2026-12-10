@@ -1,0 +1,28 @@
+@startuml DER-Auth-PostgreSQL
+!pragma layout smetana
+hide circle
+skinparam linetype ortho
+
+note as db_note
+  **Base de Datos:** PostgreSQL 15 (Local / Supabase)
+  **Schema:** auth (local) / public (prod)
+  **Microservicio:** donatrack-auth (:8004)
+  **Autenticación:** BCrypt + JWT HS256 + OAuth2 SSO (Google / GitHub)
+end note
+
+entity "auth.usuarios" as Usuarios {
+  * **usuario_id : UUID** <<PK>>
+  --
+  * username : VARCHAR(100) <<UNIQUE, NOT NULL>>
+  * password : VARCHAR(255) <<NOT NULL, BCrypt>>
+  * nombre : VARCHAR(255) <<NOT NULL>>
+  * email : VARCHAR(255) <<UNIQUE, NOT NULL>>
+  * rol : VARCHAR(50) <<NOT NULL>> (ADMIN | DONANTE | BENEFICIARIA)
+  persona_id : UUID <<Referencia lógica a donaciones.personas>>
+  proveedor_oauth : VARCHAR(50) <<DEFAULT 'LOCAL'>> (LOCAL | GOOGLE | GITHUB)
+  descripcion : VARCHAR(500)
+  ubicacion : VARCHAR(150)
+  fecha_creacion : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+@enduml
