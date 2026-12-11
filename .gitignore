@@ -45,3 +45,7 @@ TODO.md
 *skills-lock.json
 .impeccable/
 test-results/
+
+### Media / Videos ###
+*.mp4
+*.webm

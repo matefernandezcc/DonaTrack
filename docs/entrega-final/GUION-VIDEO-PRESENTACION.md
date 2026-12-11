@@ -72,12 +72,12 @@ Mostrar el proyecto en el IDE en 4 paradas concretas (1 minuto por parada):
 ### Parada 1 — Organización Multi-Módulo y Arquitectura Hexagonal
 - Abrir [`pom.xml`](../../pom.xml) (mostrar los 7 submódulos + `donatrack-common`).
 - Abrir estructura de `donatrack-donaciones`:
-  - `domain/` (entidades puras y patrones Strategy: [`CompatibilidadSemantica.java`](../../donatrack-donaciones/src/main/java/com/donatrack/donaciones/domain/entities/asignacion/CompatibilidadSemantica.java) / `Segmentador`).
+  - `domain/` (entidades puras y patrones Strategy: [`CompatibilidadSemantica.java`](../../donatrack-donaciones/src/main/java/com/donatrack/donaciones/domain/entities/roles/strategyAdministrador/asignador/CompatibilidadSemantica.java) / `Segmentador`).
   - `application/` (casos de uso).
   - `infrastructure/adapters/in` (REST + [`DonacionGraphQLController.java`](../../donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/in/graphql/DonacionGraphQLController.java)) y `infrastructure/adapters/out` (JPA, RabbitMQ, Feign).
 
 ### Parada 2 — Integración entre Componentes (Síncrona + Asíncrona)
-- **Broker con Fallback + OpenFeign:** Mostrar [`LogisticaBrokerAdapter.java`](../../donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/out/external/LogisticaBrokerAdapter.java) (invocación remota con fallback transparente y propagación de trazas vía `feign-micrometer`).
+- **Broker con Fallback + OpenFeign:** Mostrar [`LogisticaBrokerAdapter.java`](../../donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/out/client/logistica/LogisticaBrokerAdapter.java) (invocación remota con fallback transparente y propagación de trazas vía `feign-micrometer`).
 - **Event-Driven con RabbitMQ + Tracing:** Mostrar [`RabbitMQCommonConfig.java`](../../donatrack-common/src/main/java/com/donatrack/common/infrastructure/config/RabbitMQCommonConfig.java) (`setObservationEnabled(true)`) y un listener como `EntregaRealizadaRabbitMQListener`.
 
 ### Parada 3 — Relación con la Persistencia (Políglota: JPA vs MongoDB)

@@ -54,6 +54,7 @@
 | **`09-Otros-Documentos/`** | `SERVICIOS.md`, `PERFILES_Y_ENTORNOS.md`, `AUDITORIA_SEGURIDAD.md` (actualizada con remediación P0/P1) |
 | **`10-Scripts-Base-de-Datos/`** | `init.sql` (DDL 4 schemas PostgreSQL), `local-seed-data.sql` (datos de prueba + usuarios demo), `mongo-init.js` (6 colecciones MongoDB + documentos semilla) y `README.md` |
 | **`GUION-VIDEO-PRESENTACION.md`** | Guión paso a paso para grabar el video de la Parte 4 cubriendo los 3 bloques solicitados por la cátedra |
+| **`TIMESTAMPS-VIDEO-LOCUCION.md`** | Mapa exacto `MM:SS` de cada escena del video 1080p grabado (`docs/entrega-final/video/`) para locutar encima |
 
 ---
 
