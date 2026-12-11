@@ -7,18 +7,18 @@ Este documento detalla la estrategia de aseguramiento de calidad, la matriz form
 ## 1. Resumen Ejecutivo de Ejecución Automatizada
 
 - **Comando ejecutado:** `./mvnw.cmd test` (Java 21 · Maven Multi-Módulo · JUnit 5 · Mockito · Spring Boot Test · `@GraphQlTest` · H2)
-- **Resultado global:** `BUILD SUCCESS` — **464 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas (100% en verde)**.
+- **Resultado global:** `BUILD SUCCESS` — **481 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas (100% en verde)**.
 
 | Módulo Maven | Suites de Test | Casos Ejecutados | Fallos | Errores | Cobertura Principal |
 |---|---:|---:|---:|---:|---|
-| `donatrack-common` | 4 | **62** | 0 | 0 | `ServiceSecurityFilter`, `JwtClaimsExtractor`, `ApiRateLimitingFilter`, `CredencialesEntropiaValidator` |
-| `donatrack-donaciones` | 23 | **106** | 0 | 0 | Dominio, Segmentación, CSV +10k, Matchmaking, Eventos Logísticos, Seguridad Anti-IDOR, **GraphQL (16)**, JPA/H2 |
-| `donatrack-logistica` | 8 | **34** | 0 | 0 | Flota, Planificación y Callback, Inicio Ruta, Entregas, MongoDB Persistence, Magic Bytes S3 |
+| `donatrack-common` | 5 | **63** | 0 | 0 | `ServiceSecurityFilter`, `JwtClaimsExtractor`, `ApiRateLimitingFilter` (+ config límite), `CredencialesEntropiaValidator` |
+| `donatrack-donaciones` | 25 | **111** | 0 | 0 | Dominio, Segmentación, CSV +10k (+ BOM/`;`/filas corruptas), Matchmaking, Eventos Logísticos, Anti-IDOR, **GraphQL (19)**, JPA/H2 |
+| `donatrack-logistica` | 9 | **37** | 0 | 0 | Flota, Planificación configurable + Callback, Inicio Ruta (idempotencia), Entregas, MongoDB Persistence, Magic Bytes S3 |
 | `donatrack-incentivos` | 10 | **48** | 0 | 0 | Métricas, Misiones Secuenciales, Insignias, Categorías, Ranking Mensual, JPA/H2 |
 | `donatrack-notificaciones` | 5 | **9** | 0 | 0 | Factory, Estrategias de envío, Discord Adapter, Consultas multi-destinatario, JPA/H2 |
-| `donatrack-auth` | 7 | **29** | 0 | 0 | Login, Registro, JWT HS256, OAuth2 SSO Exchange + Limpieza `@Scheduled`, Seguridad P0 `prod`, Seeder |
-| `donatrack-web` | 8 | **176** | 0 | 0 | Portales Público/Donante/Beneficiaria/Admin SLDS, CSRF, Rate Limiting, MDC, Entropía, Remito SVG, Chatbot |
-| **TOTAL PLATAFORMA** | **65** | **464** | **0** | **0** | **100% PASS** |
+| `donatrack-auth` | 8 | **35** | 0 | 0 | Login, Registro (anti-escalada ADMIN), JWT HS256 (+ TTL límite), OAuth2 SSO Exchange + Limpieza `@Scheduled`, Seguridad P0 `prod`, Seeder |
+| `donatrack-web` | 9 | **178** | 0 | 0 | Portales Público/Donante/Beneficiaria/Admin SLDS, CSRF, Rate Limiting (+ config límite), MDC, Entropía, Remito SVG, Chatbot |
+| **TOTAL PLATAFORMA** | **71** | **481** | **0** | **0** | **100% PASS** |
 
 ---
 
@@ -92,6 +92,17 @@ Este documento detalla la estrategia de aseguramiento de calidad, la matriz form
 | **TC-027** | Portal Beneficiaria (Necesidades y Confirmación con Fotos) | Sesión autenticada `BENEFICIARIA` | Declarar necesidad y confirmar entrega recibida | Persiste necesidad y dispara confirmación hacia Logística | `BeneficiariaFlowTest` (11) | ✅ PASS |
 | **TC-028** | Backoffice Admin SLDS (Flota, Matchmaking, Depósito, CSV, Usuarios, ONGs) | Sesión autenticada `ADMIN` | Operar ABM camiones/choferes, matchmaking, auditoría vencidos, CSV, usuarios y solicitudes ONG | Renderiza blueprints SLDS sin errores y aplica controles de rol | `AdminControllerTest` (60) | ✅ PASS |
 | **TC-029** | Protección CSRF, Cabeceras OWASP, Rate Limiting Web y MDC Usuario Real | `WebSecurityConfig` activa | Enviar POST sin token CSRF, ráfagas por IP y requests autenticadas | Bloquea POST sin CSRF (`403`), limita ráfagas (`429`) y registra usuario autenticado real en MDC | `WebSecurityCsrfTest` (11), `RateLimitingFilterTest` (9), `WebObservabilityMdcAndEntropiaTest` (4) | ✅ PASS |
+
+### 3.7 Casos Límite, Errores Humanos y Cambios de Configuración en Defensa
+
+| ID | Requerimiento / Escenario | Precondiciones | Entrada / Pasos | Resultado Esperado | Suite Automatizada | Estado |
+|---|---|---|---|---|---|---|
+| **TC-030** | Bloqueo de escalada de privilegios en registro público + entradas nulas/vacías en Auth | Endpoint público `POST /auth/register` y `POST /auth/login` | Enviar `rol: "ADMIN"`, campos en blanco o replay de `exchangeCode` | Rechaza `ADMIN` con `IllegalArgumentException`, nunca lanza NPE y bloquea replay SSO | `AuthEdgeCasesAndConfigTest` (4) | ✅ PASS |
+| **TC-031** | Cambio de parámetro de configuración `donatrack.jwt-ttl-minutes <= 0` o secreto vacío | Configuración alterada en defensa | Instanciar `JwtService` con TTL `0` / `-30` y con `secret` vacío | Sanea TTL al mínimo seguro (`1 min`) emitiendo tokens válidos; rechaza secreto vacío | `AuthEdgeCasesAndConfigTest` (2) | ✅ PASS |
+| **TC-032** | Cambio de parámetro de configuración `requests-per-minute <= 0` y `X-Forwarded-For` malformado | Filtros Bucket4j en Web y APIs | Configurar RPM en `0` / `-15` y enviar header `X-Forwarded-For: " , , "` | Sanea a mínimo seguro `1 rpm` sin lanzar HTTP 500 y reporta `X-Rate-Limit-Limit: 1` | `RateLimitingConfigEdgeCasesTest` (2), `ApiRateLimitingConfigEdgeCasesTest` (1) | ✅ PASS |
+| **TC-033** | Errores humanos en CSV: BOM UTF-8, separador `;` (Excel) y filas corruptas en medio del lote | Archivo CSV con mezclas de errores humanos | Importar CSV con `\uFEFF`, `;`, minúsculas, espacios en email y fila con `TipoDocumento` inválido | Autodetecta `;`, omite solo filas corruptas sin abortar el lote y guarda los registros válidos | `ImportadorCSVEdgeCasesTest` (2) | ✅ PASS |
+| **TC-034** | Casos límite en GraphQL: UUID malformado, token inválido y paginación extrema | `DonacionGraphQLController` activo | Enviar `idDonante: "no-es-uuid"`, Bearer malformado y `pagina=-5, tamanio=99999` | Devuelve página vacía sin exponer la BD completa y acota paginación a `[0, 50]` | `DonacionGraphQLEdgeCasesTest` (3) | ✅ PASS |
+| **TC-035** | Doble clic en `iniciarRuta()` y tamaño de lote configurable (`max-donaciones-por-lote`) | Ruta con entregas en estados mixtos y 5 ítems pendientes | Re-ejecutar `iniciarRuta()` y cambiar parámetro `max-donaciones-por-lote` a `2` y `0` | Preserva entregas ya `ENTREGADA`/`NO_RECIBIDA`; particiona en 3 lotes (`2+2+1`) y sanea `0` a `1` | `LogisticaEdgeCasesAndConfigTest` (3) | ✅ PASS |
 
 ---
 

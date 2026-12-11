@@ -43,7 +43,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
       @Value("${donatrack.rate-limit.enabled:true}") boolean enabled,
       @Value("${donatrack.rate-limit.requests-per-minute:60}") int requestsPerMinute) {
     this.enabled = enabled;
-    this.requestsPerMinute = requestsPerMinute;
+    if (requestsPerMinute <= 0) {
+      log.warn(
+          "Configuración inválida donatrack.rate-limit.requests-per-minute={}. Se aplicará mínimo seguro de 1 rpm.",
+          requestsPerMinute);
+    }
+    this.requestsPerMinute = Math.max(1, requestsPerMinute);
   }
 
   @Override

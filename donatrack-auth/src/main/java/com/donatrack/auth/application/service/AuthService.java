@@ -36,6 +36,13 @@ public class AuthService {
   }
 
   public TokenResponse login(LoginRequest request) {
+    if (request == null
+        || request.username() == null
+        || request.username().isBlank()
+        || request.password() == null
+        || request.password().isEmpty()) {
+      throw new IllegalArgumentException("Credenciales inválidas");
+    }
     String identificador = request.username().trim().toLowerCase();
     Usuario usuario =
         usuarioRepository
@@ -52,6 +59,18 @@ public class AuthService {
 
   public TokenResponse registrarUsuario(
       com.donatrack.auth.infrastructure.adapters.in.api.dto.RegisterRequest request) {
+    if (request == null
+        || request.username() == null
+        || request.username().isBlank()
+        || request.email() == null
+        || request.email().isBlank()
+        || request.password() == null
+        || request.password().isBlank()
+        || request.nombre() == null
+        || request.nombre().isBlank()) {
+      throw new IllegalArgumentException(
+          "Todos los campos obligatorios (username, email, password, nombre) son requeridos");
+    }
     String username = request.username().trim().toLowerCase();
     String email = request.email().trim().toLowerCase();
 
@@ -66,8 +85,17 @@ public class AuthService {
     com.donatrack.auth.domain.entities.Rol rol = com.donatrack.auth.domain.entities.Rol.DONANTE;
     if (request.rol() != null && !request.rol().isBlank()) {
       try {
-        rol = com.donatrack.auth.domain.entities.Rol.valueOf(request.rol().trim().toUpperCase());
-      } catch (IllegalArgumentException ignored) {
+        com.donatrack.auth.domain.entities.Rol solicitado =
+            com.donatrack.auth.domain.entities.Rol.valueOf(request.rol().trim().toUpperCase());
+        if (solicitado == com.donatrack.auth.domain.entities.Rol.ADMIN) {
+          throw new IllegalArgumentException(
+              "No está permitido registrarse directamente con rol ADMIN");
+        }
+        rol = solicitado;
+      } catch (IllegalArgumentException ex) {
+        if (ex.getMessage() != null && ex.getMessage().contains("rol ADMIN")) {
+          throw ex;
+        }
       }
     }
 
@@ -115,6 +143,9 @@ public class AuthService {
   }
 
   public void cambiarRolUsuario(UUID usuarioId, String nuevoRolStr) {
+    if (nuevoRolStr == null || nuevoRolStr.isBlank()) {
+      throw new IllegalArgumentException("El nuevo rol no puede estar vacío");
+    }
     Usuario usuario =
         usuarioRepository
             .findById(usuarioId)
@@ -149,7 +180,10 @@ public class AuthService {
   }
 
   public TokenResponse exchangeCode(String code) {
-    CodeEntry entry = exchangeCodes.remove(code);
+    if (code == null || code.isBlank()) {
+      throw new IllegalArgumentException("Código de intercambio inválido o expirado");
+    }
+    CodeEntry entry = exchangeCodes.remove(code.trim());
     if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
       throw new IllegalArgumentException("Código de intercambio inválido o expirado");
     }
@@ -182,6 +216,9 @@ public class AuthService {
         .orElseGet(
             () -> {
               String usernameBase = email.split("@")[0].toLowerCase().replaceAll("[^a-z0-9]", "");
+              if (usernameBase.isEmpty()) {
+                usernameBase = "usuario";
+              }
               String username = usernameBase;
               int suffix = 1;
               while (usuarioRepository.existsByUsername(username)) {

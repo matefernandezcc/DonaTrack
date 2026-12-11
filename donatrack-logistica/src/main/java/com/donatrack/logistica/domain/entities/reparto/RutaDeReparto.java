@@ -27,7 +27,11 @@ public class RutaDeReparto {
       for (Parada parada : this.paradas) {
         if (parada.getEntregas() != null) {
           for (Entrega entrega : parada.getEntregas()) {
-            entrega.marcarEnTraslado();
+            if (entrega.getEstado() == null
+                || entrega.getEstado()
+                    == com.donatrack.logistica.domain.entities.entregas.EstadoEntrega.PENDIENTE) {
+              entrega.marcarEnTraslado();
+            }
           }
         }
       }

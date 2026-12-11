@@ -11,11 +11,15 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class JwtService {
+
+  private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
   private final byte[] secretKey;
   private final long ttlMinutes;
@@ -23,8 +27,16 @@ public class JwtService {
   public JwtService(
       @Value("${donatrack.jwt-secret}") String secret,
       @Value("${donatrack.jwt-ttl-minutes:120}") long ttlMinutes) {
+    if (secret == null || secret.isBlank()) {
+      throw new IllegalArgumentException("donatrack.jwt-secret no puede estar vacío");
+    }
+    if (ttlMinutes <= 0) {
+      log.warn(
+          "Configuración inválida donatrack.jwt-ttl-minutes={}. Se aplicará el mínimo seguro de 1 minuto.",
+          ttlMinutes);
+    }
     this.secretKey = secret.getBytes(StandardCharsets.UTF_8);
-    this.ttlMinutes = ttlMinutes;
+    this.ttlMinutes = Math.max(1L, ttlMinutes);
   }
 
   public String generarToken(Usuario usuario) {

@@ -80,34 +80,40 @@ public class DonacionGraphQLController {
       @Argument Integer pagina,
       @Argument Integer tamanio) {
 
+    int tamanioSeguro = Math.min(Math.max(tamanio != null ? tamanio : 10, 1), 50);
+    int paginaSegura = Math.max(pagina != null ? pagina : 0, 0);
+
     HttpServletRequest req = resolveRequest();
     if (req != null) {
       boolean esAdminOInternal =
           JwtClaimsExtractor.esAdminOInternalService(req, internalApiKey, jwtSecret);
       if (!esAdminOInternal) {
-        Optional<UUID> callerPersonaIdOpt = JwtClaimsExtractor.extraerPersonaId(req, jwtSecret);
-        if (callerPersonaIdOpt.isPresent()) {
-          idDonante = callerPersonaIdOpt.get().toString();
+        Optional<UUID> callerIdOpt =
+            JwtClaimsExtractor.extraerPersonaId(req, jwtSecret)
+                .or(() -> JwtClaimsExtractor.extraerUserId(req, jwtSecret));
+        if (callerIdOpt.isPresent()) {
+          idDonante = callerIdOpt.get().toString();
+        } else if (req.getHeader("Authorization") != null) {
+          return new DonacionPageGraphQLDTO(List.of(), 0, 0, paginaSegura);
         }
       }
     }
 
-    int tamanioSeguro = Math.min(Math.max(tamanio != null ? tamanio : 10, 1), 50);
-    int paginaSegura = Math.max(pagina != null ? pagina : 0, 0);
-
     UUID donanteUuid = null;
     if (idDonante != null && !idDonante.isBlank()) {
       try {
-        donanteUuid = UUID.fromString(idDonante);
-      } catch (IllegalArgumentException ignored) {
+        donanteUuid = UUID.fromString(idDonante.trim());
+      } catch (IllegalArgumentException e) {
+        return new DonacionPageGraphQLDTO(List.of(), 0, 0, paginaSegura);
       }
     }
 
     UUID catUuid = null;
     if (categoriaId != null && !categoriaId.isBlank()) {
       try {
-        catUuid = UUID.fromString(categoriaId);
-      } catch (IllegalArgumentException ignored) {
+        catUuid = UUID.fromString(categoriaId.trim());
+      } catch (IllegalArgumentException e) {
+        return new DonacionPageGraphQLDTO(List.of(), 0, 0, paginaSegura);
       }
     }
 

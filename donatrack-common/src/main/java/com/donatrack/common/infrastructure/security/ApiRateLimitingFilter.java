@@ -88,7 +88,7 @@ public class ApiRateLimitingFilter extends OncePerRequestFilter {
 
     String path = resolvePath(request);
     boolean isAuthEndpoint = isAuthSensitivePath(path);
-    int limitRpm = isAuthEndpoint ? authRequestsPerMinute : requestsPerMinute;
+    int limitRpm = Math.max(1, isAuthEndpoint ? authRequestsPerMinute : requestsPerMinute);
     String clientIp = resolveClientIp(request);
     String bucketKey = (isAuthEndpoint ? "auth:" : "api:") + clientIp;
 

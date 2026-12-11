@@ -12,14 +12,17 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
 public class PlanificacionRutasUseCase implements ProcesarPlanificacionesPendientesUseCase {
 
-  private static final int MAX_DONACIONES_POR_LOTE = 100;
+  private static final int DEFAULT_MAX_DONACIONES_POR_LOTE = 100;
 
+  private final int maxDonacionesPorLote;
   private final ItemPlanificacionRepositoryPort itemPlanificacionRepository;
   private final CamionRepositoryPort camionRepository;
   private final ChoferRepositoryPort choferRepository;
@@ -34,11 +37,35 @@ public class PlanificacionRutasUseCase implements ProcesarPlanificacionesPendien
       RutaDeRepartoRepositoryPort rutaRepository,
       com.donatrack.logistica.application.ports.out.SolicitudPlanificacionRepositoryPort
           solicitudRepository) {
+    this(
+        itemPlanificacionRepository,
+        camionRepository,
+        choferRepository,
+        rutaRepository,
+        solicitudRepository,
+        DEFAULT_MAX_DONACIONES_POR_LOTE);
+  }
+
+  @Autowired
+  public PlanificacionRutasUseCase(
+      ItemPlanificacionRepositoryPort itemPlanificacionRepository,
+      CamionRepositoryPort camionRepository,
+      ChoferRepositoryPort choferRepository,
+      RutaDeRepartoRepositoryPort rutaRepository,
+      com.donatrack.logistica.application.ports.out.SolicitudPlanificacionRepositoryPort
+          solicitudRepository,
+      @Value("${donatrack.logistica.max-donaciones-por-lote:100}") int maxDonacionesPorLote) {
     this.itemPlanificacionRepository = itemPlanificacionRepository;
     this.camionRepository = camionRepository;
     this.choferRepository = choferRepository;
     this.rutaRepository = rutaRepository;
     this.solicitudRepository = solicitudRepository;
+    if (maxDonacionesPorLote <= 0) {
+      log.warn(
+          "Configuración inválida donatrack.logistica.max-donaciones-por-lote={}. Se aplicará mínimo seguro de 1.",
+          maxDonacionesPorLote);
+    }
+    this.maxDonacionesPorLote = Math.max(1, maxDonacionesPorLote);
   }
 
   @Override
@@ -62,8 +89,8 @@ public class PlanificacionRutasUseCase implements ProcesarPlanificacionesPendien
 
     List<ItemPlanificacion> itemsProcesadosTotal = new ArrayList<>();
 
-    for (int i = 0; i < totalItems; i += MAX_DONACIONES_POR_LOTE) {
-      int endIndex = Math.min(i + MAX_DONACIONES_POR_LOTE, totalItems);
+    for (int i = 0; i < totalItems; i += maxDonacionesPorLote) {
+      int endIndex = Math.min(i + maxDonacionesPorLote, totalItems);
       List<ItemPlanificacion> lote = itemsPendientes.subList(i, endIndex);
 
       log.info("Procesando lote de {} ítems (índice {} al {})", lote.size(), i, endIndex - 1);

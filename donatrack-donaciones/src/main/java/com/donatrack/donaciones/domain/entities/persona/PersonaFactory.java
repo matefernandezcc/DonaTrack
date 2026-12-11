@@ -6,12 +6,20 @@ import com.donatrack.donaciones.domain.entities.enums.TipoDocumento;
 public class PersonaFactory {
 
   public Persona crearDesdeCSV(String[] datos) {
-    String tipoPersona = datos[0] != null ? datos[0].replaceAll("^\\uFEFF", "").trim() : "";
-    String tipoDoc = datos.length > 1 ? datos[1].trim() : "DNI";
-    String documento = datos.length > 2 ? datos[2].trim() : "";
-    String nombreRazonSocial = datos.length > 3 ? datos[3].trim() : "";
-    String email = datos.length > 4 ? datos[4].trim() : "";
-    String telefono = datos.length > 5 ? datos[5].trim() : null;
+    String tipoPersona =
+        datos[0] != null ? datos[0].replaceAll("^\\uFEFF", "").trim().toUpperCase() : "";
+    String tipoDoc =
+        datos.length > 1 && datos[1] != null && !datos[1].isBlank()
+            ? datos[1].trim().toUpperCase()
+            : "DNI";
+    String documento = datos.length > 2 && datos[2] != null ? datos[2].trim() : "";
+    String nombreRazonSocial = datos.length > 3 && datos[3] != null ? datos[3].trim() : "";
+    String email = datos.length > 4 && datos[4] != null ? datos[4].trim() : "";
+    String telefono = datos.length > 5 && datos[5] != null ? datos[5].trim() : null;
+
+    if (email.isBlank()) {
+      throw new IllegalArgumentException("El email es obligatorio en el CSV");
+    }
 
     TipoDocumento tipoDocu = TipoDocumento.valueOf(tipoDoc);
     Contacto contacto = new Contacto(email, telefono, null, MedioContacto.CORREO);
