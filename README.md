@@ -69,9 +69,9 @@ El sistema está diseñado como una **arquitectura distribuida de microservicios
 ```
 
 > Para más detalles sobre puertos, URLs de Swagger y comandos de ejecución, consultá [`SERVICIOS.md`](SERVICIOS.md).
-> Para la guía de entornos (`local` vs `prod`), configuración de persistencia y seguridad M2M, consultá [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md).
-> Para el detalle del diseño SOA, arquitectura hexagonal y persistencia políglota, consultá [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md).
-> Para los diagramas formales en PlantUML, consultá [`docs/diagramas/`](docs/diagramas/).
+> Para la guía de demostración E2E, entornos (`local` vs `prod`), persistencia y verificación, consultá [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md).
+> Para el detalle del diseño SOA, arquitectura hexagonal y persistencia políglota, consultá [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md).
+> Para los diagramas formales en SVG y PlantUML, consultá [`docs/diagramas/`](docs/diagramas/) y el paquete de entrega final en [`docs/driveFinal/`](docs/driveFinal/).
 
 ---
 
@@ -208,7 +208,7 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 
 #### Entregables
 1. **Modelo del Dominio**: Diagrama de clases por servicio en [`docs/diagramas/`](docs/diagramas/).
-2. **Justificaciones de Diseño**: Revisión detallada en [`docs/notas_y_borradores/decisiones-arquitectura.md`](docs/notas_y_borradores/decisiones-arquitectura.md).
+2. **Justificaciones de Diseño**: Revisión detallada en [`docs/notas/decisiones-arquitectura.md`](docs/notas/decisiones-arquitectura.md).
 3. **APIs REST documentadas**: Swagger UI interactivo para cada microservicio y colección en [`docs/donatrack-api`](docs/donatrack-api).
 4. **Contenerización Docker**: Dockerfiles multi-stage por módulo y orquestación con [`compose.yaml`](compose.yaml).
 5. **Diagrama de Componentes y Despliegue**: Diagrama general de la solución en [`docs/diagramas/`](docs/diagramas/).
@@ -240,8 +240,8 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 #### Entregables
 1. **Modelo de Clases actualizado**: [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml).
 2. **Modelo de Datos (DER Físicos)**: Diagramas entidad-relación físicos por microservicio en [`docs/diagramas/`](docs/diagramas/): [`DER-Donaciones`](docs/diagramas/donaciones/DER-Donaciones.puml), [`DER-Incentivos`](docs/diagramas/incentivos/DER-Incentivos.puml), [`DER-Logistica`](docs/diagramas/logistica/DER-Logistica.puml) y [`DER-Notificaciones`](docs/diagramas/notificaciones/DER-Notificaciones.puml).
-3. **Justificaciones de Diseño y Documento de Arquitectura**: [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) (justificación de arquitectura SOA, hexagonal, capas y patrones).
-4. **Diagrama de Componentes y Despliegue**: [`DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml).
+3. **Justificaciones de Diseño y Documento de Arquitectura**: [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) (justificación de arquitectura SOA, hexagonal, capas y patrones).
+4. **Diagrama de Componentes y Despliegue**: [`Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg).
 5. **Implementación de requerimientos de integración**: Mensajería con RabbitMQ y Broker de logística con fallback.
 6. **Despliegue inicial del Servicio de Logística (E4)**: Originalmente publicado en Render (lo que motivó el patrón `LogisticaBrokerAdapter` con tolerancia a cold-starts), luego consolidado junto al resto del stack en Oracle Cloud ([`https://dev.donatrack.social/logistica/swagger-ui/index.html`](https://dev.donatrack.social/logistica/swagger-ui/index.html)).
 
@@ -265,9 +265,9 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 - **Mapeo BSON Binary $\leftrightarrow$ Java UUID** — Conversores `@ReadingConverter` y `@WritingConverter` en `MongoConfig.java`.
 
 #### Entregables
-1. **Modelo de Dominio y Datos Actualizado**: Diagrama de Clases [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml) y Comunicación entre Servicios [`DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml`](docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml).
+1. **Modelo de Dominio y Datos Actualizado**: Diagrama de Clases [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml) y Comunicación entre Servicios [`Comunicacion-Entre-Servicios.puml`](docs/diagramas/Comunicacion-Entre-Servicios.puml).
 2. **Modelos de Persistencia (DDL y Scripts)**: Schemas relacionales en [`database/init.sql`](database/init.sql), datos semilla en [`database/local-seed-data.sql`](database/local-seed-data.sql) y colecciones NoSQL en [`database/mongo-init.js`](database/mongo-init.js).
-3. **Memoria Técnica y Justificaciones**: [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) y matriz [`Justificación Decisiones - DonaTrack - Grupo 7.xlsx`](docs/notas_y_borradores/Justificación%20Decisiones%20-%20DonaTrack%20-%20Grupo%207.xlsx).
+3. **Memoria Técnica y Justificaciones**: [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) y matriz [`Justificación Decisiones - DonaTrack - Grupo 7.xlsx`](docs/notas/Justificación%20Decisiones%20-%20DonaTrack%20-%20Grupo%207.xlsx).
 4. **Diagrama de Componentes**: Actualización con persistencia políglota y Supabase S3 Storage.
 5. **Implementación de Código y Contenedores**: Servicios `postgres_donatrack` y `mongo_donatrack` en [`compose.yaml`](compose.yaml).
 
@@ -300,10 +300,9 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 #### Entregables
 1. **Cliente Liviano Desacoplado**: Módulo [`donatrack-web`](donatrack-web) renderizando dinámicamente vistas Thymeleaf.
 2. **Servicio de Autenticación**: Módulo [`donatrack-auth`](donatrack-auth) con endpoints `/auth/login`, `/auth/register`, `/auth/exchange` y `/auth/profile`.
-3. **Registro de Decisiones de Arquitectura (ADR)**: [`docs/notas_y_borradores/decisiones-arquitectura.md`](docs/notas_y_borradores/decisiones-arquitectura.md) (ADR-01 Desacoplamiento SSR, ADR-02 Dual Layouts, ADR-03 JWT & SSO, ADR-04 Despliegue Render).
-4. **Memoria Técnica de Implementación E6**: [`docs/notas_y_borradores/entrega-6-implementacion-ssr-seguridad.md`](docs/notas_y_borradores/entrega-6-implementacion-ssr-seguridad.md).
-5. **Guía de Demostración E2E y Pruebas**: [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) con validación paso a paso de flujos, comandos curl, consultas DBeaver/Mongo y troubleshooting.
-6. **Colección de APIs Bruno**: [`docs/donatrack-api/bruno-collection`](docs/donatrack-api/bruno-collection) para testing automatizado con entornos `dev` y `prod`.
+3. **Registro de Decisiones de Arquitectura (ADR)**: [`docs/notas/decisiones-arquitectura.md`](docs/notas/decisiones-arquitectura.md) (ADR-01 Desacoplamiento SSR, ADR-02 Dual Layouts, ADR-03 JWT & SSO, ADR-04 Despliegue Render).
+4. **Guía de Demostración E2E y Pruebas**: [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) con validación paso a paso de flujos, comandos curl, consultas DBeaver/Mongo y troubleshooting.
+5. **Colección de APIs Bruno**: [`docs/donatrack-api/bruno-collection`](docs/donatrack-api/bruno-collection) para testing automatizado con entornos `dev` y `prod`.
 
 </details>
 
@@ -322,8 +321,8 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 - **Interfaz GraphQL (Opción 2)** — Endpoint `POST /graphql` en `donatrack-donaciones` con filtros dinámicos (`estado`, `idDonante`, `categoriaId`), paginación segura sin N+1 (`@BatchSize`), proyección granular de campos, protección Anti-IDOR con `personaId`, manejo semántico de errores (`GraphQLExceptionResolver`), tests `@GraphQlTest`, colección Bruno y exploración interactiva en [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql).
 
 #### Entregables
-1. **Diagrama de Componentes y Despliegue actualizado**: [`DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml) (y propuesta revisada en [`DonaTrack-Diagrama-Componentes-y-Despliegue-Entrega7-propuesta.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue-Entrega7-propuesta.puml)).
-2. **Herramientas de Observabilidad, Monitoreo, Seguridad y Control**: stack en [`compose.yaml`](compose.yaml), [`Caddyfile`](Caddyfile), [`monitoring/`](monitoring/), `ApiRateLimitingFilter` / `RateLimitingFilter` y memoria técnica en [`docs/notas_y_borradores/entrega-7-observabilidad-seguridad.md`](docs/notas_y_borradores/entrega-7-observabilidad-seguridad.md).
+1. **Diagrama de Componentes y Despliegue actualizado**: [`Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg) y diagramas vectoriales en [`docs/driveFinal/01-Diagramas/`](docs/driveFinal/01-Diagramas/).
+2. **Herramientas de Observabilidad, Monitoreo, Seguridad y Control**: stack en [`compose.yaml`](compose.yaml), [`Caddyfile`](Caddyfile), [`monitoring/`](monitoring/), `ApiRateLimitingFilter` / `RateLimitingFilter` y documentación de entrega final en [`docs/driveFinal/`](docs/driveFinal/).
 3. **Web Service GraphQL**: esquema [`donaciones.graphqls`](donatrack-donaciones/src/main/resources/graphql/donaciones.graphqls), controlador [`DonacionGraphQLController.java`](donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/in/graphql/DonacionGraphQLController.java) y colección Bruno [`GraphQL - Consultar Donaciones y Estadisticas.yml`](docs/donatrack-api/bruno-collection/Donaciones/GraphQL%20-%20Consultar%20Donaciones%20y%20Estadisticas.yml).
 
 </details>
@@ -356,7 +355,7 @@ docker compose up --build -d
 ```
 
 > 📄 Ver [`SERVICIOS.md`](SERVICIOS.md) para la guía completa de puertos, Swagger interactivo, healthchecks y comandos.
-> 📄 Ver [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md) para la guía completa de perfiles (`local` vs `prod`), Docker y cloud.
-> 📄 Ver [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) para la documentación técnica de arquitectura y diseño.
-> 📄 Ver [`docs/diagramas/`](docs/diagramas/) para los diagramas de arquitectura y clases en formato PlantUML (`.puml`).
+> 📄 Ver [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) para la guía E2E, entornos (`local` vs `prod`), Docker y verificación en bases de datos.
+> 📄 Ver [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) para la documentación técnica de arquitectura y diseño.
+> 📄 Ver [`docs/diagramas/`](docs/diagramas/) y [`docs/driveFinal/`](docs/driveFinal/) para los diagramas en SVG/PlantUML y el paquete de entrega final.
 

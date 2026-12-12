@@ -1,6 +1,6 @@
 -- ============================================================================
 -- DonaTrack - Script de InicializaciÃ³n de Base de Datos Local y ProducciÃ³n
--- 3 Schemas Relacionales: donaciones, incentivos, notificaciones (Logística persiste en MongoDB NoSQL)
+-- 4 Schemas Relacionales: donaciones, incentivos, notificaciones, auth (Logística persiste en MongoDB NoSQL)
 -- ============================================================================
 
 -- EXTENSIONES

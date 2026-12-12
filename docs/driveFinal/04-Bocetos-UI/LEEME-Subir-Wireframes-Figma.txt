@@ -1,0 +1,2 @@
+Subir en esta carpeta los wireframes / bocetos exportados desde Figma (PDF o PNG).
+Una vez subidos al Google Drive, eliminar este archivo recordatorio.

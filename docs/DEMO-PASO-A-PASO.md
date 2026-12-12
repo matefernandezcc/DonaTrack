@@ -4,7 +4,7 @@ Esta guía interactiva está diseñada para ejecutar una **demostración en vivo
 
 ---
 
-## 🗺️ Arquitectura Distribuida (Multi-Cuenta Render)
+## 🗺️ Arquitectura Distribuida (Oracle Cloud ARM64 + Caddy 2)
 
 ```mermaid
 flowchart LR
@@ -13,27 +13,29 @@ flowchart LR
         BRU["Colección Bruno CLI"]
     end
 
-    subgraph R2["Render - Cuenta 2 (Frontend & Auth & Logística)"]
+    subgraph Edge["Borde Perimetral (OCI ARM64)"]
+        CADDY["Caddy 2 :80/:443<br/>(Auto-HTTPS · WAF · API Gateway)"]
+    end
+
+    subgraph App["Docker Compose — Red Privada OCI"]
         WEB["donatrack-web :8080<br/>(Thymeleaf SSR + Dual Layout)"]
         AUTH["donatrack-auth :8004<br/>(JWT HS256 + SSO OAuth2)"]
         LOG["donatrack-logistica :8002<br/>(Rutas, Camiones, Choferes)"]
-    end
-
-    subgraph R1["Render - Cuenta 1 (Core de Datos)"]
-        DON["donatrack-donaciones :8000<br/>(Recepción, Matchmaking, CSV)"]
+        DON["donatrack-donaciones :8000<br/>(REST + GraphQL + Matchmaking)"]
         INC["donatrack-incentivos :8001<br/>(Ranking, Métricas, Insignias)"]
         NOT["donatrack-notificaciones :8003<br/>(Multicanal & Auditoría)"]
     end
 
-    subgraph SaaS["Servicios Gestionados Nube"]
+    subgraph SaaS["Servicios Gestionados Nube & Automatización"]
         PG[("PostgreSQL / Supabase<br/>Schemas: donaciones, incentivos, notificaciones, auth")]
         MONGO[("MongoDB Atlas<br/>DB: donatrack_logistica")]
         RMQ(("CloudAMQP / RabbitMQ"))
         N8N["n8n :5678<br/>(Discord, WhatsApp, Email)"]
     end
 
-    U -->|HTML público / SLDS backoffice| WEB
-    BRU -->|REST APIs| DON & INC & LOG & NOT & AUTH
+    U -->|HTTPS donatrack.social| CADDY
+    BRU -->|HTTPS api / graphql.donatrack.social| CADDY
+    CADDY --> WEB & DON & INC & LOG & NOT & AUTH
     WEB -->|"POST /auth/login / exchange"| AUTH
     WEB -->|"Bearer JWT (Server-side)"| DON & INC & LOG
     DON --> PG

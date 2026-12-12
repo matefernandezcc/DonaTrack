@@ -107,12 +107,12 @@ make auth            # Autenticación (Puerto 8004)
 make web             # Cliente Web SSR (Puerto 8080)
 ```
 
-> 📄 **Configuración de Perfiles y Entornos:** Para conocer cómo alternar entre los perfiles `local` y `prod`, la persistencia políglota y la seguridad M2M, consultá la guía canónica en [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md).
+> 📄 **Guía de Demo y Entornos:** Para conocer cómo ejecutar los flujos E2E, verificar la persistencia políglota y probar seguridad/observabilidad en `local` y `prod`, consultá [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md).
 
 ---
 
-## 🧭 Diagramas de Arquitectura y Clases (PlantUML)
-Los modelos visuales formales del proyecto se encuentran en formato UML / PlantUML (`.puml`):
-- Diagrama de Componentes y Despliegue: [`docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml)
+## 🧭 Diagramas de Arquitectura y Clases
+Los modelos visuales formales del proyecto se encuentran en [`docs/diagramas/`](docs/diagramas/) (y exportados a SVG en [`docs/driveFinal/01-Diagramas/`](docs/driveFinal/01-Diagramas/)):
+- Diagrama de Componentes y Despliegue: [`docs/diagramas/Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg)
 - Diagrama de Clases General: [`docs/diagramas/DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml)
-- Diagrama de Comunicación entre Servicios: [`docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml`](docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml)
+- Diagrama de Comunicación entre Servicios: [`docs/diagramas/Comunicacion-Entre-Servicios.puml`](docs/diagramas/Comunicacion-Entre-Servicios.puml)
