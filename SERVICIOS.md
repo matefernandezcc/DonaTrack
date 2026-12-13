@@ -30,8 +30,11 @@ En producción (Oracle Cloud ARM64 + Caddy Reverse Proxy), los puertos internos 
 | `https://dev.{PUBLIC_DOMAIN}/logistica` | **Logística** | `/logistica/swagger-ui/index.html` | `/logistica/v3/api-docs` | `https://api.{PUBLIC_DOMAIN}/logistica` |
 | `https://dev.{PUBLIC_DOMAIN}/notificaciones` | **Notificaciones** | `/notificaciones/swagger-ui/index.html` | `/notificaciones/v3/api-docs` | `https://api.{PUBLIC_DOMAIN}/notificaciones` |
 | `https://dev.{PUBLIC_DOMAIN}/auth` | **Auth & SSO** | `/auth/swagger-ui/index.html` | `/auth/v3/api-docs` | `https://api.{PUBLIC_DOMAIN}/auth` |
+| `https://graphql.{PUBLIC_DOMAIN}` | **GraphQL & GraphiQL** | [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql) | Esquema `donaciones.graphqls` | `POST /graphql` (JWT / `X-Service-Key`) |
+| `https://grafana.{PUBLIC_DOMAIN}` | **Grafana Observabilidad** | [`https://grafana.donatrack.social`](https://grafana.donatrack.social) | Prometheus + Loki + Zipkin | 4 Golden Signals & Alertas RNF |
+| `https://n8n.{PUBLIC_DOMAIN}` | **n8n Automatización** | [`https://n8n.donatrack.social`](https://n8n.donatrack.social) | Workflows low-code | Webhooks Insignias / Ranking / Notif |
 
-> 🔐 En producción (`DONATRACK_SECURITY_ENABLED=true`), `/swagger-ui/**`, `/v3/api-docs/**` y `/actuator/health` son públicos, mientras que los endpoints `/api/**` requieren cabecera `Authorization: Bearer <JWT>` o `X-Service-Key: <INTERNAL_API_KEY>`.
+> 🔐 En producción (`DONATRACK_SECURITY_ENABLED=true`), `/swagger-ui/**`, `/v3/api-docs/**`, `/graphiql*`, `/actuator/health` y `/actuator/prometheus` son públicos (estos últimos restringidos en red interna), mientras que `/api/**` y `/graphql` exigen cabecera `Authorization: Bearer <JWT>` o `X-Service-Key: <INTERNAL_API_KEY>`, además de pasar por **Caddy WAF** y **Rate Limiting** (`Bucket4j + Caffeine`).
 
 ---
 
@@ -44,6 +47,20 @@ En producción (Oracle Cloud ARM64 + Caddy Reverse Proxy), los puertos internos 
 | **RabbitMQ AMQP** | `5672` | Broker de mensajería asíncrona | `donatrack` / `donatrack` |
 | **RabbitMQ Management** | `15672` | Consola Web de Administración: [http://localhost:15672](http://localhost:15672) | `donatrack` / `donatrack` |
 | **n8n Workflow Engine** | `5678` | Motor de automatización y webhooks: [http://localhost:5678](http://localhost:5678) | Configuración inicial en primer acceso |
+| **Caddy 2 Reverse Proxy** | `80` / `443` | Auto-HTTPS (Let's Encrypt), API Gateway, WAF perimetral y headers OWASP | Configurado en [`Caddyfile`](Caddyfile) |
+
+---
+
+## 📊 Servicios de Observabilidad, Monitoreo y Resiliencia (Entrega 7)
+
+| Servicio | Puerto Local | Consola / Endpoint | Rol en la Arquitectura |
+|---|---|---|---|
+| **Prometheus v3.3.0** | `9090` | [http://localhost:9090](http://localhost:9090) (`/targets`, `/alerts`) | Scrape cada 5s de `/actuator/prometheus` en los 6 servicios + evaluación de `alerts.yml` |
+| **Grafana v12.0.0** | `3000` | [http://localhost:3000](http://localhost:3000) / [`grafana.donatrack.social`](https://grafana.donatrack.social) | Dashboard `donatrack-overview` (4 Golden Signals), logs Loki, trazas Zipkin y Alarma Silenciosa (`admin` / `GRAFANA_PASSWORD`) |
+| **Loki v2.9.8** | `3100` | `http://localhost:3100/ready` | Almacenamiento e indexación de logs JSON UTC de todos los contenedores |
+| **Promtail v2.9.8** | `9080` *(interno)* | Recolector Docker stdout | Captura logs de contenedores vía `/var/run/docker.sock` y los envía a Loki |
+| **Zipkin v3.4** | `9411` | [http://localhost:9411](http://localhost:9411) | Trazabilidad distribuida (Brave HTTP + RabbitMQ `observationEnabled=true`) |
+| **Docker Autoheal** | N/A | Contenedor `autoheal_donatrack` | Supervisa healthchecks `wget` cada 10s y reinicia servicios con etiqueta `autoheal=true` en estado `unhealthy` |
 
 ---
 
@@ -90,12 +107,12 @@ make auth            # Autenticación (Puerto 8004)
 make web             # Cliente Web SSR (Puerto 8080)
 ```
 
-> 📄 **Configuración de Perfiles y Entornos:** Para conocer cómo alternar entre los perfiles `local` y `prod`, la persistencia políglota y la seguridad M2M, consultá la guía canónica en [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md).
+> 📄 **Guía de Demo y Entornos:** Para conocer cómo ejecutar los flujos E2E, verificar la persistencia políglota y probar seguridad/observabilidad en `local` y `prod`, consultá [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md).
 
 ---
 
-## 🧭 Diagramas de Arquitectura y Clases (PlantUML)
-Los modelos visuales formales del proyecto se encuentran en formato UML / PlantUML (`.puml`):
-- Diagrama de Componentes y Despliegue: [`docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml)
+## 🧭 Diagramas de Arquitectura y Clases
+Los modelos visuales formales del proyecto se encuentran en [`docs/diagramas/`](docs/diagramas/) (y exportados a SVG en [`docs/driveFinal/01-Diagramas/`](docs/driveFinal/01-Diagramas/)):
+- Diagrama de Componentes y Despliegue: [`docs/diagramas/Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg)
 - Diagrama de Clases General: [`docs/diagramas/DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml)
-- Diagrama de Comunicación entre Servicios: [`docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml`](docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml)
+- Diagrama de Comunicación entre Servicios: [`docs/diagramas/Comunicacion-Entre-Servicios.puml`](docs/diagramas/Comunicacion-Entre-Servicios.puml)

@@ -33,8 +33,11 @@ La plataforma resuelve los desafíos de gestión y trazabilidad que enfrenta la 
 La plataforma se encuentra desplegada con Docker Compose en **Oracle Cloud Infrastructure (OCI ARM64)** detrás de **Caddy 2 (Reverse Proxy, API Gateway y Auto-HTTPS con Let's Encrypt)** bajo un esquema de subdominios parametrizado por `PUBLIC_DOMAIN` (`donatrack.social`):
 
 - 🌍 **Portal Web SSR & Backoffice (`{PUBLIC_DOMAIN}`):** [`https://donatrack.social`](https://donatrack.social)
-- 📚 **Developer Portal & Swagger Hub Unificado (`dev.{PUBLIC_DOMAIN}`):** [`https://dev.donatrack.social`](https://dev.donatrack.social) (incluye Swagger UI interactivo, OpenAPI JSON, GraphiQL en `/donaciones/graphiql` y healthchecks por servicio: `/donaciones`, `/logistica`, `/incentivos`, `/notificaciones`, `/auth`)
-- 🔌 **API Gateway REST (`api.{PUBLIC_DOMAIN}`):** [`https://api.donatrack.social`](https://api.donatrack.social) (endpoints bajo `/donaciones/*`, `/logistica/*`, `/incentivos/*`, `/notificaciones/*` y `/auth/*`)
+- 📚 **Developer Portal & Swagger Hub Unificado (`dev.{PUBLIC_DOMAIN}`):** [`https://dev.donatrack.social`](https://dev.donatrack.social) (Swagger UI interactivo, OpenAPI JSON y healthchecks en vivo de los 5 microservicios)
+- 🔌 **API Gateway REST (`api.{PUBLIC_DOMAIN}`):** [`https://api.donatrack.social`](https://api.donatrack.social) (endpoints bajo `/donaciones/*`, `/logistica/*`, `/incentivos/*`, `/notificaciones/*` y `/auth/*` protegidos con WAF, JWT y Rate Limiting)
+- 🟣 **GraphQL & GraphiQL (`graphql.{PUBLIC_DOMAIN}`):** [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql) (consultas dinámicas paginadas en `donatrack-donaciones` con Anti-IDOR)
+- 📊 **Observabilidad & Alertas (`grafana.{PUBLIC_DOMAIN}`):** [`https://grafana.donatrack.social`](https://grafana.donatrack.social) (4 Golden Signals, Alarma Silenciosa, logs JSON en Loki y trazas en Zipkin)
+- ⚡ **Automatización Low-Code (`n8n.{PUBLIC_DOMAIN}`):** [`https://n8n.donatrack.social`](https://n8n.donatrack.social) (flujos de difusión de insignias, ranking y notificaciones)
 - 🗄️ **Persistencia & Mensajería Cloud Managed:** PostgreSQL en Supabase (schemas `donaciones`, `incentivos`, `notificaciones`, `public`), MongoDB Atlas (`donatrack_logistica`), CloudAMQP (RabbitMQ sobre TLS `5671`) y Supabase S3 Storage para remitos.
 
 ---
@@ -45,27 +48,30 @@ El sistema está diseñado como una **arquitectura distribuida de microservicios
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   DonaTrack Platform                                   │
+│            Caddy 2 :80/:443 (Auto-HTTPS · WAF · Headers OWASP · API Gateway)           │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│         Cliente Web SSR (Thymeleaf + SLDS + Rate Limiting Bucket4j + CSRF) :8080       │
 ├──────────────┬──────────────┬──────────────┬───────────────────┬───────────────────────┤
 │  Donaciones  │  Incentivos  │  Logística   │  Notificaciones   │  Autenticación (Auth) │
-│    :8000     │    :8001     │    :8002     │       :8003       │         :8004         │
-├──────────────┴──────────────┴──────────────┴───────────────────┴───────────────────────┤
-│                         Cliente Web SSR (Thymeleaf + SLDS) :8080                       │
-├────────────────────────────────┬───────────────────────────────────────────────────────┤
-│      PostgreSQL 15 :5432       │                  MongoDB 7.0 :27017                   │
-│   (donaciones, incentivos,     │                 (donatrack_logistica)                 │
-│      notificaciones, auth)     │                                                       │
-├────────────────────────────────┴───────────────────────────────────────────────────────┤
-│                             RabbitMQ :5672 (Message Broker)                            │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                         n8n :5678 (automatización de flujos)                           │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+│ :8000 + GQL  │    :8001     │    :8002     │       :8003       │         :8004         │
+│       (donatrack-common: ApiRateLimitingFilter · ServiceSecurityFilter · MDC)          │
+├──────────────┴──────────────┴────┬─────────┴───────────────────┴───────────────────────┤
+│      PostgreSQL 15 :5432         │       MongoDB 7.0 :27017 + Supabase S3 Storage      │
+│   (donaciones, incentivos,       │            (donatrack_logistica + remitos)          │
+│     notificaciones, auth)        │                                                     │
+├──────────────────────────────────┴─────────────────────────────────────────────────────┤
+│                 RabbitMQ / CloudAMQP :5672/:5671 (Observation Tracing)                 │
+├──────────────────────────────────┬─────────────────────────────────────────────────────┤
+│  Observabilidad & Alertas        │  Resiliencia & Automatización                       │
+│  Prometheus :9090 · Grafana :3000│  Docker Autoheal (wget healthchecks)                │
+│  Loki :3100 · Promtail · Zipkin  │  n8n :5678 (workflows Discord / WhatsApp / Email)   │
+└──────────────────────────────────┴─────────────────────────────────────────────────────┘
 ```
 
 > Para más detalles sobre puertos, URLs de Swagger y comandos de ejecución, consultá [`SERVICIOS.md`](SERVICIOS.md).
-> Para la guía de entornos (`local` vs `prod`), configuración de persistencia y seguridad M2M, consultá [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md).
-> Para el detalle del diseño SOA, arquitectura hexagonal y persistencia políglota, consultá [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md).
-> Para los diagramas formales en PlantUML, consultá [`docs/diagramas/`](docs/diagramas/).
+> Para la guía de demostración E2E, entornos (`local` vs `prod`), persistencia y verificación, consultá [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md).
+> Para el detalle del diseño SOA, arquitectura hexagonal y persistencia políglota, consultá [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md).
+> Para los diagramas formales en SVG y PlantUML, consultá [`docs/diagramas/`](docs/diagramas/) y el paquete de entrega final en [`docs/driveFinal/`](docs/driveFinal/).
 
 ---
 
@@ -85,7 +91,11 @@ El sistema está diseñado como una **arquitectura distribuida de microservicios
 | **Despliegue & Proxy** | Oracle Cloud (OCI) + Caddy 2 | VM ARM64 Always-On con Reverse Proxy, API Gateway y HTTPS automático (Let's Encrypt) |
 | **Automatización** | n8n | Flujos low-code para difusión en Discord y WhatsApp / Twilio |
 | **Frontend SSR** | Thymeleaf + SLDS 2.30 | Salesforce Lightning Design System con layouts dinámicos (Público y Backoffice) |
-| **Testing** | JUnit 5 + Mockito + H2 | Tests unitarios y de integración |
+| **API GraphQL** | Spring for GraphQL + GraphiQL | Consultas dinámicas paginadas con `@BatchSize`, Anti-IDOR y `GraphQLExceptionResolver` (`graphql.donatrack.social`) |
+| **Observabilidad & Alertas** | Prometheus 3.3 + Grafana 12 + Loki 2.9 + Promtail + Zipkin 3.4 | Métricas Micrometer (4 Golden Signals), trazas distribuidas HTTP/AMQP (Brave), logs JSON UTC y Alarma Silenciosa |
+| **Seguridad & Control de Tráfico** | Spring Security 6 + Bucket4j 8.10 + Caffeine + Caddy 2 WAF | JWT HS256, OAuth2 SSO, CSRF, Rate Limiting en Web y APIs (`429`), validación de entropía y cabeceras OWASP |
+| **Monitoreo Proactivo** | Docker Healthchecks (`wget`) + `willfarrell/autoheal` | Supervisión continua de los 6 microservicios con autorestart ante estado `unhealthy` |
+| **Testing** | JUnit 5 + Mockito + `@GraphQlTest` + H2 | Tests unitarios, de integración y de seguridad |
 
 ---
 
@@ -198,7 +208,7 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 
 #### Entregables
 1. **Modelo del Dominio**: Diagrama de clases por servicio en [`docs/diagramas/`](docs/diagramas/).
-2. **Justificaciones de Diseño**: Revisión detallada en [`docs/notas_y_borradores/decisiones-arquitectura.md`](docs/notas_y_borradores/decisiones-arquitectura.md).
+2. **Justificaciones de Diseño**: Revisión detallada en [`docs/notas/decisiones-arquitectura.md`](docs/notas/decisiones-arquitectura.md).
 3. **APIs REST documentadas**: Swagger UI interactivo para cada microservicio y colección en [`docs/donatrack-api`](docs/donatrack-api).
 4. **Contenerización Docker**: Dockerfiles multi-stage por módulo y orquestación con [`compose.yaml`](compose.yaml).
 5. **Diagrama de Componentes y Despliegue**: Diagrama general de la solución en [`docs/diagramas/`](docs/diagramas/).
@@ -230,8 +240,8 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 #### Entregables
 1. **Modelo de Clases actualizado**: [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml).
 2. **Modelo de Datos (DER Físicos)**: Diagramas entidad-relación físicos por microservicio en [`docs/diagramas/`](docs/diagramas/): [`DER-Donaciones`](docs/diagramas/donaciones/DER-Donaciones.puml), [`DER-Incentivos`](docs/diagramas/incentivos/DER-Incentivos.puml), [`DER-Logistica`](docs/diagramas/logistica/DER-Logistica.puml) y [`DER-Notificaciones`](docs/diagramas/notificaciones/DER-Notificaciones.puml).
-3. **Justificaciones de Diseño y Documento de Arquitectura**: [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) (justificación de arquitectura SOA, hexagonal, capas y patrones).
-4. **Diagrama de Componentes y Despliegue**: [`DonaTrack-Diagrama-Componentes-y-Despliegue.puml`](docs/diagramas/DonaTrack-Diagrama-Componentes-y-Despliegue.puml).
+3. **Justificaciones de Diseño y Documento de Arquitectura**: [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) (justificación de arquitectura SOA, hexagonal, capas y patrones).
+4. **Diagrama de Componentes y Despliegue**: [`Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg).
 5. **Implementación de requerimientos de integración**: Mensajería con RabbitMQ y Broker de logística con fallback.
 6. **Despliegue inicial del Servicio de Logística (E4)**: Originalmente publicado en Render (lo que motivó el patrón `LogisticaBrokerAdapter` con tolerancia a cold-starts), luego consolidado junto al resto del stack en Oracle Cloud ([`https://dev.donatrack.social/logistica/swagger-ui/index.html`](https://dev.donatrack.social/logistica/swagger-ui/index.html)).
 
@@ -255,9 +265,9 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 - **Mapeo BSON Binary $\leftrightarrow$ Java UUID** — Conversores `@ReadingConverter` y `@WritingConverter` en `MongoConfig.java`.
 
 #### Entregables
-1. **Modelo de Dominio y Datos Actualizado**: Diagrama de Clases [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml) y Comunicación entre Servicios [`DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml`](docs/diagramas/DonaTrack-Diagrama-Clases-Comunicacion-Entre-Servicios.puml).
+1. **Modelo de Dominio y Datos Actualizado**: Diagrama de Clases [`DonaTrack-Diagrama-Clases.puml`](docs/diagramas/DonaTrack-Diagrama-Clases.puml) y Comunicación entre Servicios [`Comunicacion-Entre-Servicios.puml`](docs/diagramas/Comunicacion-Entre-Servicios.puml).
 2. **Modelos de Persistencia (DDL y Scripts)**: Schemas relacionales en [`database/init.sql`](database/init.sql), datos semilla en [`database/local-seed-data.sql`](database/local-seed-data.sql) y colecciones NoSQL en [`database/mongo-init.js`](database/mongo-init.js).
-3. **Memoria Técnica y Justificaciones**: [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) y matriz [`Justificación Decisiones - DonaTrack - Grupo 7.xlsx`](docs/notas_y_borradores/Justificación%20Decisiones%20-%20DonaTrack%20-%20Grupo%207.xlsx).
+3. **Memoria Técnica y Justificaciones**: [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) y matriz [`Justificación Decisiones - DonaTrack - Grupo 7.xlsx`](docs/notas/Justificación%20Decisiones%20-%20DonaTrack%20-%20Grupo%207.xlsx).
 4. **Diagrama de Componentes**: Actualización con persistencia políglota y Supabase S3 Storage.
 5. **Implementación de Código y Contenedores**: Servicios `postgres_donatrack` y `mongo_donatrack` en [`compose.yaml`](compose.yaml).
 
@@ -265,10 +275,10 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 
 ---
 
-### 🚀 Entrega 6 — Interfaz de Usuario y Arquitectura MVC
-> 📅 Viernes 13 de Noviembre (Modalidad Sincrónica) — *En curso / Próxima defensa*
+### ✅ Entrega 6 — Interfaz de Usuario y Arquitectura MVC
+> 📅 Viernes 13 de Noviembre (Modalidad Sincrónica)
 
-<details open>
+<details>
 <summary><b>Ver alcance completo</b></summary>
 
 #### Alcance
@@ -290,33 +300,30 @@ El trabajo práctico se construye de manera evolutiva e incremental a lo largo d
 #### Entregables
 1. **Cliente Liviano Desacoplado**: Módulo [`donatrack-web`](donatrack-web) renderizando dinámicamente vistas Thymeleaf.
 2. **Servicio de Autenticación**: Módulo [`donatrack-auth`](donatrack-auth) con endpoints `/auth/login`, `/auth/register`, `/auth/exchange` y `/auth/profile`.
-3. **Registro de Decisiones de Arquitectura (ADR)**: [`docs/notas_y_borradores/decisiones-arquitectura.md`](docs/notas_y_borradores/decisiones-arquitectura.md) (ADR-01 Desacoplamiento SSR, ADR-02 Dual Layouts, ADR-03 JWT & SSO, ADR-04 Despliegue Render).
-4. **Memoria Técnica de Implementación E6**: [`docs/notas_y_borradores/entrega-6-implementacion-ssr-seguridad.md`](docs/notas_y_borradores/entrega-6-implementacion-ssr-seguridad.md).
-5. **Guía de Demostración E2E y Pruebas**: [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) con validación paso a paso de flujos, comandos curl, consultas DBeaver/Mongo y troubleshooting.
-6. **Colección de APIs Bruno**: [`docs/donatrack-api/bruno-collection`](docs/donatrack-api/bruno-collection) para testing automatizado con entornos `dev` y `prod`.
+3. **Registro de Decisiones de Arquitectura (ADR)**: [`docs/notas/decisiones-arquitectura.md`](docs/notas/decisiones-arquitectura.md) (ADR-01 Desacoplamiento SSR, ADR-02 Dual Layouts, ADR-03 JWT & SSO, ADR-04 Despliegue Render).
+4. **Guía de Demostración E2E y Pruebas**: [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) con validación paso a paso de flujos, comandos curl, consultas DBeaver/Mongo y troubleshooting.
+5. **Colección de APIs Bruno**: [`docs/donatrack-api/bruno-collection`](docs/donatrack-api/bruno-collection) para testing automatizado con entornos `dev` y `prod`.
 
 </details>
 
 ---
 
-### ⏳ Entrega 7 — Observabilidad y Seguridad
-> 📅 Viernes 4 de Diciembre (Modalidad Presencial) — *Próxima entrega*
+### ✅ Entrega 7 — Observabilidad y Seguridad
+> 📅 Viernes 4 de Diciembre (Modalidad Presencial)
 
-<details>
+<details open>
 <summary><b>Ver alcance completo</b></summary>
 
-#### Alcance
-- **Herramientas de Observabilidad** — Recolección, visualización y análisis unificado de métricas, trazas distribuidas y logs centralizados para monitorear el estado y comportamiento de los microservicios.
-- **Monitoreo Proactivo y Resiliencia** — Supervisión continua de salud de los servicios con políticas de autorestart ante fallos.
-- **Seguridad y Control de Tráfico** — Implementación de Rate Limiting (limitación de solicitudes) para regular el tráfico entrante y prevenir abusos o sobrecargas en los microservicios.
-- **Evolución de Integración de Servicios**:
-  - *Opción 1:* Protocolo **gRPC** en reemplazo de HTTP para comunicaciones de alta performance y baja latencia entre servicios en tiempo real.
-  - *Opción 2:* Interfaz **GraphQL** en el Servicio de Donaciones o Logística para permitir consultas dinámicas con selección granular de campos y filtros avanzados.
+#### Alcance Implementado
+- **Observabilidad Integral (Métricas, Trazas y Logs)** — Exposición `/actuator/prometheus` con histogramas HTTP en los 6 servicios, recolección con **Prometheus v3.3.0** (`:9090`), dashboard de los **4 Golden Signals** y **alertas RNF / Alarma Silenciosa** en **Grafana v12.0.0** (`grafana.donatrack.social`), trazabilidad distribuida HTTP + RabbitMQ con **Micrometer Tracing / Brave / Zipkin v3.4** (`:9411`), y logs estructurados JSON UTC correlacionados por `traceId`/`requestId` con **Promtail + Loki v2.9.8** (`:3100`).
+- **Monitoreo Proactivo y Autorestart** — Healthchecks nativos Alpine (`wget` sobre `/actuator/health`) en los 6 servicios + supervisor `willfarrell/autoheal` (`autoheal=true`) con reinicio automático ante fallos.
+- **Seguridad y Rate Limiting** — Limitación de solicitudes con **Bucket4j 8.10 + Caffeine** en dos capas: `RateLimitingFilter` en `donatrack-web` (60 rpm) y `ApiRateLimitingFilter` en `donatrack-common` para los 5 microservicios backend (120 rpm general y 20 rpm anti fuerza bruta en `/auth/login`), devolviendo HTTP `429` + `Retry-After`. Complementado con **WAF y cabeceras OWASP** en `Caddyfile`, validación de entropía de secretos en `prod`, CSRF, CSP, magic bytes S3 y RBAC/Anti-IDOR.
+- **Interfaz GraphQL (Opción 2)** — Endpoint `POST /graphql` en `donatrack-donaciones` con filtros dinámicos (`estado`, `idDonante`, `categoriaId`), paginación segura sin N+1 (`@BatchSize`), proyección granular de campos, protección Anti-IDOR con `personaId`, manejo semántico de errores (`GraphQLExceptionResolver`), tests `@GraphQlTest`, colección Bruno y exploración interactiva en [`https://graphql.donatrack.social/graphiql`](https://graphql.donatrack.social/graphiql).
 
 #### Entregables
-1. **Diagrama de Componentes y Despliegue de la solución actual**.
-2. **Implementación de Herramientas de Observabilidad, Monitoreo, Seguridad y Control**.
-3. **Implementación de Web Service utilizando gRPC o GraphQL**.
+1. **Diagrama de Componentes y Despliegue actualizado**: [`Componentes-Despliegue.svg`](docs/diagramas/Componentes-Despliegue.svg) y diagramas vectoriales en [`docs/driveFinal/01-Diagramas/`](docs/driveFinal/01-Diagramas/).
+2. **Herramientas de Observabilidad, Monitoreo, Seguridad y Control**: stack en [`compose.yaml`](compose.yaml), [`Caddyfile`](Caddyfile), [`monitoring/`](monitoring/), `ApiRateLimitingFilter` / `RateLimitingFilter` y documentación de entrega final en [`docs/driveFinal/`](docs/driveFinal/).
+3. **Web Service GraphQL**: esquema [`donaciones.graphqls`](donatrack-donaciones/src/main/resources/graphql/donaciones.graphqls), controlador [`DonacionGraphQLController.java`](donatrack-donaciones/src/main/java/com/donatrack/donaciones/infrastructure/adapters/in/graphql/DonacionGraphQLController.java) y colección Bruno [`GraphQL - Consultar Donaciones y Estadisticas.yml`](docs/donatrack-api/bruno-collection/Donaciones/GraphQL%20-%20Consultar%20Donaciones%20y%20Estadisticas.yml).
 
 </details>
 
@@ -348,7 +355,7 @@ docker compose up --build -d
 ```
 
 > 📄 Ver [`SERVICIOS.md`](SERVICIOS.md) para la guía completa de puertos, Swagger interactivo, healthchecks y comandos.
-> 📄 Ver [`docs/PERFILES_Y_ENTORNOS.md`](docs/PERFILES_Y_ENTORNOS.md) para la guía completa de perfiles (`local` vs `prod`), Docker y cloud.
-> 📄 Ver [`docs/notas_y_borradores/arquitectura.md`](docs/notas_y_borradores/arquitectura.md) para la documentación técnica de arquitectura y diseño.
-> 📄 Ver [`docs/diagramas/`](docs/diagramas/) para los diagramas de arquitectura y clases en formato PlantUML (`.puml`).
+> 📄 Ver [`docs/DEMO-PASO-A-PASO.md`](docs/DEMO-PASO-A-PASO.md) para la guía E2E, entornos (`local` vs `prod`), Docker y verificación en bases de datos.
+> 📄 Ver [`docs/notas/arquitectura.md`](docs/notas/arquitectura.md) para la documentación técnica de arquitectura y diseño.
+> 📄 Ver [`docs/diagramas/`](docs/diagramas/) y [`docs/driveFinal/`](docs/driveFinal/) para los diagramas en SVG/PlantUML y el paquete de entrega final.
 
