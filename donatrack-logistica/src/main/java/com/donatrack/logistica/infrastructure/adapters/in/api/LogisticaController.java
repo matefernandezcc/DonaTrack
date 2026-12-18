@@ -328,7 +328,7 @@ public class LogisticaController {
     if (opt.isEmpty()) {
       return ResponseEntity.notFound().build();
     }
-    if (opt.get().isIniciada()) {
+    if (Boolean.TRUE.equals(opt.get().getIniciada())) {
       return ResponseEntity.status(409).build();
     }
     rutaRepository.eliminarPorId(id);
