@@ -162,29 +162,49 @@
             </div>
           </div>
 
-          <!-- Fila de Fecha de Vencimiento y Toggle de Artículo Usado -->
-          <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_large" style="align-items: center;">
+          <!-- Fila de Fecha de Vencimiento y Condición del Bien -->
+          <div class="slds-grid slds-gutters_small slds-wrap slds-m-bottom_large" style="align-items: flex-start;">
             <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-m-bottom_x-small">
               <div class="slds-form-element">
                 <label class="slds-form-element__label" for="fechaVencimiento" style="font-weight: 700; color: #1e293b;">
-                  Fecha de Vencimiento <span class="slds-text-color_weak">(Requerido para perecederos / medicamentos)</span>
+                  Fecha de Vencimiento <span class="slds-text-color_weak">(Perecederos / medicamentos)</span>
                 </label>
-                <div class="slds-form-element__control">
-                  <input type="date" id="fechaVencimiento" name="fechaVencimiento" class="slds-input" />
+                <div class="slds-form-element__control" style="display: flex; gap: 6px; align-items: center;">
+                  <input type="date" id="fechaVencimiento" name="fechaVencimiento" class="slds-input"
+                         style="flex: 1; min-height: 36px; cursor: text;" />
+                  <button type="button" class="slds-button slds-button_neutral"
+                          title="Abrir calendario"
+                          aria-label="Abrir selector de calendario"
+                          onclick="var el=document.getElementById('fechaVencimiento'); if(el){ if(typeof el.showPicker==='function'){ el.showPicker(); } else { el.focus(); } }"
+                          style="min-height: 36px; padding: 0 12px; border-radius: 6px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;">
+                    <svg class="slds-button__icon" aria-hidden="true" style="width: 14px; height: 14px;">
+                      <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#event}"></use>
+                    </svg>
+                    <span>Calendario</span>
+                  </button>
+                </div>
+                <div class="slds-form-element__help" style="font-size: 0.76rem; color: #64748b;">
+                  Escribí la fecha manualmente o hacé clic en <strong>Calendario</strong> para elegirla.
                 </div>
               </div>
             </div>
 
             <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-m-bottom_x-small">
-              <div class="slds-form-element" style="padding-top: 20px;">
-                <label for="esUsado" style="display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; user-select: none; width: 100%;">
-                  <input type="checkbox" name="esUsado" id="esUsado" value="true"
-                         style="width: 18px; height: 18px; accent-color: #0176d3; cursor: pointer; flex-shrink: 0;" />
-                  <span style="font-weight: 700; font-size: 0.86rem;">
-                    ¿Es artículo usado o de segunda mano?
-                    <span class="slds-text-color_weak" style="display: block; font-weight: 400; font-size: 0.76rem;">Marcá esta casilla si el bien ya tuvo uso previo (ropa, abrigo, mobiliario).</span>
-                  </span>
+              <div class="slds-form-element">
+                <label class="slds-form-element__label" for="esUsado" style="font-weight: 700; color: #1e293b;">
+                  Condición del Bien
                 </label>
+                <div class="slds-form-element__control">
+                  <div class="slds-select_container">
+                    <select class="slds-select" id="esUsado" name="esUsado">
+                      <option value="false" selected>Nuevo (Cerrado de fábrica)</option>
+                      <option value="true">Usado en perfecto estado</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slds-form-element__help" style="font-size: 0.76rem; color: #64748b;">
+                  Alimentos y medicamentos deben ser nuevos cerrados. Ropa, calzado y mobiliario admiten usado.
+                </div>
               </div>
             </div>
           </div>

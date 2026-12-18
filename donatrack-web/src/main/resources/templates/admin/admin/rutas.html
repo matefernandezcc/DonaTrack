@@ -128,16 +128,18 @@
                 </td>
                 <td data-label="Paradas">
                   <div th:if="${ruta['paradas'] != null and not #lists.isEmpty(ruta['paradas'])}">
-                    <span class="slds-text-body_small" th:text="${#lists.size(ruta['paradas'])} + ' paradas programadas'">2 paradas</span>
-                    <ul class="slds-list_dotted slds-text-body_small slds-m-top_xx-small" style="max-height: 80px; overflow-y: auto;">
+                    <span class="slds-text-body_small"
+                          th:text="${#lists.size(ruta['paradas']) == 1 ? '1 parada programada' : (#lists.size(ruta['paradas']) + ' paradas programadas')}">2 paradas</span>
+                    <ul class="slds-list_dotted slds-text-body_small slds-m-top_xx-small" style="max-height: 92px; overflow-y: auto;">
                       <li th:each="parada : ${ruta['paradas']}">
                         <span th:if="${parada['direccion'] != null}"
                               th:with="pCalle=${parada['direccion']['calle'] != null ? parada['direccion']['calle'].toString().trim() : ''},
                                        pAltRaw=${parada['direccion']['altura'] != null ? (#strings.endsWith(parada['direccion']['altura'].toString(), '.0') ? #strings.substring(parada['direccion']['altura'].toString(), 0, parada['direccion']['altura'].toString().length() - 2) : parada['direccion']['altura'].toString()) : ''},
                                        pAlt=${(pAltRaw == '0' or (pAltRaw == '3200' and #strings.contains(pCalle, ' '))) ? '' : pAltRaw},
                                        pLocRaw=${parada['direccion']['localidad'] != null ? parada['direccion']['localidad'].toString().trim() : ''},
-                                       pLoc=${#strings.equalsIgnoreCase(pLocRaw, 'Argentina') ? '' : pLocRaw}"
-                              th:text="${pCalle + (pAlt != '' ? ' ' + pAlt : '') + (pLoc != '' ? ', ' + pLoc : '')}">
+                                       pLoc=${#strings.equalsIgnoreCase(pLocRaw, 'Argentina') ? '' : pLocRaw},
+                                       nEnt=${parada['entregas'] != null ? #lists.size(parada['entregas']) : 0}"
+                              th:text="${pCalle + (pAlt != '' ? ' ' + pAlt : '') + (pLoc != '' ? ', ' + pLoc : '') + (nEnt > 1 ? ' (' + nEnt + ' entregas)' : '')}">
                           Av. Corrientes 1234, CABA
                         </span>
                         <span th:if="${parada['direccion'] == null}">Parada operativa</span>
@@ -155,7 +157,7 @@
                   <span th:if="${est != 'FINALIZADA' and est != 'COMPLETADA' and est != 'INICIADA' and est != 'EN_TRANSITO'}"
                         class="slds-badge slds-badge_lightest">Programada</span>
                 </td>
-                <td style="text-align: right;"
+                <td style="text-align: right; white-space: nowrap;"
                     th:with="est=${ruta['estado'] != null ? ruta['estado'] : (ruta['iniciada'] == true ? 'EN_TRANSITO' : 'PLANIFICADA')}">
                   <form th:if="${est != 'FINALIZADA' and est != 'COMPLETADA' and est != 'INICIADA' and est != 'EN_TRANSITO' and ruta['chofer'] != null and ruta['chofer']['legajo'] != null}"
                         th:action="@{/app/admin/rutas/{id}/iniciar(id=${ruta['id']})}" method="post" style="display: inline;">
@@ -163,6 +165,14 @@
                     <button type="submit" class="slds-button slds-button_brand slds-button_small"
                             style="font-size: 0.78rem; padding: 0 10px; min-height: 30px;">
                       Iniciar Ruta
+                    </button>
+                  </form>
+                  <form th:if="${est != 'FINALIZADA' and est != 'COMPLETADA' and est != 'INICIADA' and est != 'EN_TRANSITO' and (ruta['camion'] == null or ruta['camion']['patente'] == null or ruta['chofer'] == null or ruta['chofer']['legajo'] == null)}"
+                        th:action="@{/app/admin/rutas/{id}/eliminar(id=${ruta['id']})}" method="post" style="display: inline; margin-left: 4px;"
+                        onsubmit="return confirm('¿Eliminar esta ruta sin móvil asignado?');">
+                    <button type="submit" class="slds-button slds-button_neutral slds-button_small"
+                            style="font-size: 0.76rem; padding: 0 10px; min-height: 30px; color: #b91c1c; border-color: #fca5a5;">
+                      Eliminar
                     </button>
                   </form>
                   <span th:if="${ruta['distanciaTotalKm'] != null}" class="slds-text-body_small slds-text-color_weak slds-m-left_x-small"

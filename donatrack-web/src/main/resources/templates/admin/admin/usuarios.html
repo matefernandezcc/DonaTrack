@@ -246,8 +246,8 @@
                 <div th:if="${s.estado() == 'PENDIENTE'}" style="display: flex; gap: 6px; align-items: center;">
                   <form th:action="@{'/app/admin/solicitudes-ong/' + ${s.id()} + '/aprobar'}" method="post"
                     style="margin: 0;">
-                    <button type="submit" class="slds-button slds-button_success slds-button_sm"
-                      style="font-weight: 700; border-radius: 6px; font-size: 0.78rem; padding: 0 14px; min-height: 36px; display: inline-flex; align-items: center;">
+                    <button type="submit" class="slds-button slds-button_brand slds-button_sm"
+                      style="font-weight: 700; border-radius: 6px; font-size: 0.78rem; padding: 0 14px; min-height: 34px; display: inline-flex; align-items: center;">
                       Aprobar
                     </button>
                   </form>
@@ -255,8 +255,8 @@
                     style="margin: 0;"
                     th:attr="data-ong=${s.nombreOng()}"
                     onsubmit="return confirmarRechazoOng(this)">
-                    <button type="submit" class="slds-button slds-button_destructive slds-button_sm"
-                      style="font-weight: 700; border-radius: 6px; font-size: 0.78rem; padding: 0 12px; min-height: 36px; display: inline-flex; align-items: center;">
+                    <button type="submit" class="slds-button slds-button_neutral slds-button_sm"
+                      style="font-weight: 700; border-radius: 6px; font-size: 0.78rem; padding: 0 12px; min-height: 34px; display: inline-flex; align-items: center; color: #b91c1c; border-color: #fca5a5;">
                       Rechazar
                     </button>
                   </form>

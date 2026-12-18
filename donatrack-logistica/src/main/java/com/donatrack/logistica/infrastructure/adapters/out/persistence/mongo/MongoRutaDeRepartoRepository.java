@@ -74,4 +74,11 @@ public class MongoRutaDeRepartoRepository implements RutaDeRepartoRepositoryPort
       }
     }
   }
+
+  @Override
+  public void eliminarPorId(UUID idRuta) {
+    if (idRuta != null) {
+      mongoRepository.deleteById(idRuta);
+    }
+  }
 }

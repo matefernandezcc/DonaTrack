@@ -226,7 +226,11 @@
       }
 
       var destLatLng = [target.lat, target.lng];
-      var origLatLng = calcularOrigenDeposito(target.lat, target.lng);
+      var origLatLng = (typeof target.origenLat === 'number' && typeof target.origenLng === 'number')
+        ? [target.origenLat, target.origenLng]
+        : calcularOrigenDeposito(target.lat, target.lng);
+      var origLabel = target.origenNombre || 'Depósito DonaTrack (Salida)';
+      var mismaUbicacion = (Math.abs(destLatLng[0] - origLatLng[0]) + Math.abs(destLatLng[1] - origLatLng[1])) < 0.0015;
       var esEnTraslado = target.estado === 'EN_TRASLADO';
       var esEntregada = target.estado === 'ENTREGADA';
       var icono = crearIconoCamion();
@@ -242,6 +246,7 @@
             '</div>' +
             '<p style="margin: 3px 0; color: #0f172a;"><strong>Camión:</strong> ' + escapeHtml(target.patenteCamion || 'Sin patente') + '</p>' +
             '<p style="margin: 3px 0; color: #0f172a;"><strong>Chofer:</strong> ' + escapeHtml(target.choferNombre || 'Chofer por asignar') + '</p>' +
+            '<p style="margin: 3px 0; color: #475569;"><strong>Origen:</strong> ' + escapeHtml(origLabel) + '</p>' +
             '<p style="margin: 3px 0; color: #334155;"><strong>Destino:</strong> ' + escapeHtml(target.destinoComedor || 'Organización Beneficiaria') + '</p>' +
             (estadoExtra ? '<p style="margin: 5px 0 2px; color: #0369a1; font-weight: 700; font-size: 11px;">' + escapeHtml(estadoExtra) + '</p>' : '') +
             '<div style="margin-top: 6px; font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 4px;">' +
@@ -274,18 +279,32 @@
       // Marcadores de Depósito origen y ONG destino + recorrido real por calles
       var origDot = L.circleMarker(origLatLng, {
         radius: 6, fillColor: '#0176d3', color: '#ffffff', weight: 2, fillOpacity: 0.95
-      }).bindTooltip('Depósito DonaTrack (Salida)', { direction: 'top' });
+      }).bindTooltip(origLabel, { direction: 'top' });
       var destDot = L.circleMarker(destLatLng, {
         radius: 7, fillColor: '#166534', color: '#ffffff', weight: 2, fillOpacity: 0.95
       }).bindTooltip('Destino: ' + (target.destinoComedor || 'ONG'), { direction: 'top' });
       markersGroup.addLayer(origDot);
       markersGroup.addLayer(destDot);
 
-      var initialTruckPos = esEnTraslado ? origLatLng : origLatLng;
-      var truckMarker = L.marker(initialTruckPos, { icon: icono }).bindPopup(
-        construirPopup(esEnTraslado ? 'En recorrido en vivo hacia destino...' : 'Móvil asignado en depósito · Aguardando inicio')
+      var truckMarker = L.marker(origLatLng, { icon: icono }).bindPopup(
+        construirPopup(esEnTraslado ? 'Iniciando recorrido hacia sede...' : 'Móvil asignado en origen · Aguardando inicio')
       );
       markersGroup.addLayer(truckMarker);
+
+      if (mismaUbicacion) {
+        truckMarker.setLatLng(destLatLng);
+        truckMarker.setPopupContent(construirPopup(
+          esEnTraslado ? 'En puerta de destino · Aguardando confirmación de recepción' : 'Móvil asignado en origen · Aguardando inicio'
+        ));
+        map.setView(destLatLng, 15);
+        setTimeout(function () {
+          if (mapInstance) {
+            mapInstance.invalidateSize();
+            truckMarker.openPopup();
+          }
+        }, 220);
+        return;
+      }
 
       var tokenActual = ++animacionToken;
       obtenerRutaCallesOSRM(origLatLng, destLatLng).then(function (routePts) {
@@ -299,7 +318,7 @@
         });
         markersGroup.addLayer(routeLine);
 
-        var startIdx = esEnTraslado ? Math.min(routePts.length - 1, Math.max(1, Math.floor(routePts.length * 0.15))) : 0;
+        var startIdx = esEnTraslado ? Math.min(routePts.length - 1, Math.max(1, Math.floor(routePts.length * 0.08))) : 0;
         truckMarker.setLatLng(routePts[startIdx]);
 
         map.fitBounds(routeLine.getBounds().pad(0.25), { maxZoom: 15 });
@@ -312,7 +331,8 @@
 
         if (esEnTraslado && routePts.length > 2) {
           var currentIdx = startIdx;
-          var stepSize = Math.max(1, Math.floor((routePts.length - startIdx) / 14));
+          // Avance pausado (~24 pasos x 4 s ≈ 1m36s) y al arribar se detiene esperando confirmación de la ONG
+          var stepSize = Math.max(1, Math.floor((routePts.length - startIdx) / 24));
           animacionTimer = setInterval(function () {
             if (tokenActual !== animacionToken || !mapInstance) {
               detenerAnimacionRuta();
@@ -320,16 +340,14 @@
             }
             currentIdx = Math.min(routePts.length - 1, currentIdx + stepSize);
             truckMarker.setLatLng(routePts[currentIdx]);
-            var pct = Math.min(99, Math.round((currentIdx / (routePts.length - 1)) * 100));
-            var msg = currentIdx >= routePts.length - 1
-              ? 'Arribando a la sede beneficiaria'
-              : ('En recorrido · ' + pct + '% completado hacia destino');
-            truckMarker.setPopupContent(construirPopup(msg));
             if (currentIdx >= routePts.length - 1) {
-              // Reiniciar suavemente desde 20% tras llegar para mantener viva la visualización en tránsito
-              currentIdx = startIdx;
+              truckMarker.setPopupContent(construirPopup('En puerta de destino · Aguardando confirmación de recepción'));
+              detenerAnimacionRuta();
+            } else {
+              var pct = Math.min(99, Math.round((currentIdx / (routePts.length - 1)) * 100));
+              truckMarker.setPopupContent(construirPopup('En recorrido · ' + pct + '% completado hacia destino'));
             }
-          }, 2200);
+          }, 4000);
         }
       });
     }

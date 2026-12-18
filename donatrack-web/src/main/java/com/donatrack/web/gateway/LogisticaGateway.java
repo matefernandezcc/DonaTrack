@@ -129,6 +129,10 @@ public class LogisticaGateway {
         .toBodilessEntity();
   }
 
+  public void eliminarRuta(UUID rutaId) {
+    logisticaClient.delete().uri("/api/rutas/{id}", rutaId).retrieve().toBodilessEntity();
+  }
+
   public void confirmarEntrega(UUID idDonacion, List<String> fotos, String patenteCamion) {
     Map<String, Object> body =
         Map.of(

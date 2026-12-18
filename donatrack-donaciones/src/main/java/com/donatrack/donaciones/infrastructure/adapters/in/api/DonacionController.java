@@ -569,8 +569,11 @@ public class DonacionController {
                 });
 
     List<Beneficiario> disponibles = beneficiarioRepository.buscarTodos();
+    java.util.Map<UUID, Integer> cargaPorBeneficiario =
+        AsignacionBatchJob.calcularCargaPorBeneficiario(donacionRepository);
     List<Beneficiario> sugerencias =
-        matchmakerService.obtenerSugerenciasPorAlgoritmo(donacion, disponibles, algoritmo);
+        matchmakerService.obtenerSugerenciasPorAlgoritmo(
+            donacion, disponibles, algoritmo, cargaPorBeneficiario);
 
     List<BeneficiarioResponseDTO> sugerenciasDTO =
         sugerencias.stream()

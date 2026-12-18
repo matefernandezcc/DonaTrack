@@ -656,9 +656,10 @@
                       <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
                         <span style="width: 24px; height: 24px; border-radius: 50%; background: #166534; color: #fff; font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">✓</span>
                         <div>
-                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">1. Registrada en Depósito</strong>
+                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;"
+                                  th:text="${don.esRetiroDomicilio == true ? '1. Retiro Coordinado' : '1. Registrada en Depósito'}">1. Registrada en Depósito</strong>
                           <span style="font-size: 0.78rem; color: #166534; font-weight: 600;"
-                                th:text="${don.pasoActual >= 2 ? 'Verificada y despachada' : 'En depósito · Lista para asignar'}">En depósito · Lista para asignar</span>
+                                th:text="${don.pasoActual >= 2 ? (don.esRetiroDomicilio == true ? 'Retirada y despachada' : 'Verificada y despachada') : (don.esRetiroDomicilio == true ? 'Retiro agendado · Lista para asignar' : 'En depósito · Lista para asignar')}">En depósito · Lista para asignar</span>
                         </div>
                       </div>
                       <!-- Etapa 2 -->

@@ -315,6 +315,26 @@ public class LogisticaController {
         .orElse(ResponseEntity.notFound().build());
   }
 
+  @Operation(
+      summary = "Eliminar ruta no iniciada",
+      description =
+          "Elimina una ruta planificada u huérfana (ej. sin móvil asignado) siempre que aún no haya sido iniciada.")
+  @ApiResponse(responseCode = "204", description = "Ruta eliminada")
+  @ApiResponse(responseCode = "404", description = "Ruta no encontrada")
+  @ApiResponse(responseCode = "409", description = "No se puede eliminar una ruta ya iniciada")
+  @DeleteMapping("/rutas/{id}")
+  public ResponseEntity<Void> eliminarRuta(@PathVariable UUID id) {
+    var opt = rutaRepository.buscarPorId(id);
+    if (opt.isEmpty()) {
+      return ResponseEntity.notFound().build();
+    }
+    if (opt.get().isIniciada()) {
+      return ResponseEntity.status(409).build();
+    }
+    rutaRepository.eliminarPorId(id);
+    return ResponseEntity.noContent().build();
+  }
+
   // --- Confirmar y fallar entregas ---
   @Operation(
       summary = "Confirmar entrega en destino",

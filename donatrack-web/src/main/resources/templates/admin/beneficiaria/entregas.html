@@ -552,42 +552,53 @@
               bounds.push([lat, lng]);
 
               if (esActiva) {
-                var orig = (Math.abs(lat - depositoBase[0]) + Math.abs(lng - depositoBase[1])) < 0.004 ? depositoAlt : depositoBase;
+                var oLat = Number(e && e.origenLat);
+                var oLng = Number(e && e.origenLng);
+                var orig = (Number.isFinite(oLat) && Number.isFinite(oLng))
+                  ? [oLat, oLng]
+                  : ((Math.abs(lat - depositoBase[0]) + Math.abs(lng - depositoBase[1])) < 0.004 ? depositoAlt : depositoBase);
+                var origName = (e && e.origenNombre) ? e.origenNombre : 'Depósito DonaTrack';
+                var mismaUbic = (Math.abs(lat - orig[0]) + Math.abs(lng - orig[1])) < 0.0015;
                 bounds.push(orig);
                 L.circleMarker(orig, { radius: 5, fillColor: '#0176d3', color: '#fff', weight: 2, fillOpacity: 0.9 })
-                  .addTo(map).bindTooltip('Depósito DonaTrack');
+                  .addTo(map).bindTooltip(origName);
                 L.circleMarker([lat, lng], { radius: 6, fillColor: '#166534', color: '#fff', weight: 2, fillOpacity: 0.9 })
                   .addTo(map).bindTooltip('Sede Destino');
 
-                var osrmUrl = 'https://router.project-osrm.org/route/v1/driving/'
-                  + orig[1] + ',' + orig[0] + ';' + lng + ',' + lat + '?overview=full&geometries=geojson';
-                fetch(osrmUrl)
-                  .then(function (res) { if (!res.ok) throw new Error('OSRM'); return res.json(); })
-                  .then(function (json) {
-                    var coords = json && json.routes && json.routes[0] && json.routes[0].geometry && json.routes[0].geometry.coordinates;
-                    if (!Array.isArray(coords) || coords.length < 2) throw new Error('No coords');
-                    return coords.map(function (c) { return [c[1], c[0]]; });
-                  })
-                  .catch(function () {
-                    var pts = [];
-                    for (var k = 0; k <= 16; k++) {
-                      var t = k / 16;
-                      pts.push([orig[0] + (lat - orig[0]) * t, orig[1] + (lng - orig[1]) * t]);
-                    }
-                    return pts;
-                  })
-                  .then(function (routePts) {
-                    L.polyline(routePts, { color: '#ea580c', weight: 3.5, opacity: 0.75, dashArray: '7, 6' }).addTo(map);
-                    var startIdx = Math.min(routePts.length - 1, Math.max(1, Math.floor(routePts.length * 0.2)));
-                    var idx = startIdx;
-                    var step = Math.max(1, Math.floor((routePts.length - startIdx) / 12));
-                    marker.setLatLng(routePts[idx]);
-                    setInterval(function () {
-                      idx = Math.min(routePts.length - 1, idx + step);
+                if (!mismaUbic) {
+                  var osrmUrl = 'https://router.project-osrm.org/route/v1/driving/'
+                    + orig[1] + ',' + orig[0] + ';' + lng + ',' + lat + '?overview=full&geometries=geojson';
+                  fetch(osrmUrl)
+                    .then(function (res) { if (!res.ok) throw new Error('OSRM'); return res.json(); })
+                    .then(function (json) {
+                      var coords = json && json.routes && json.routes[0] && json.routes[0].geometry && json.routes[0].geometry.coordinates;
+                      if (!Array.isArray(coords) || coords.length < 2) throw new Error('No coords');
+                      return coords.map(function (c) { return [c[1], c[0]]; });
+                    })
+                    .catch(function () {
+                      var pts = [];
+                      for (var k = 0; k <= 20; k++) {
+                        var t = k / 20;
+                        pts.push([orig[0] + (lat - orig[0]) * t, orig[1] + (lng - orig[1]) * t]);
+                      }
+                      return pts;
+                    })
+                    .then(function (routePts) {
+                      L.polyline(routePts, { color: '#ea580c', weight: 3.5, opacity: 0.75, dashArray: '7, 6' }).addTo(map);
+                      var startIdx = Math.min(routePts.length - 1, Math.max(1, Math.floor(routePts.length * 0.1)));
+                      var idx = startIdx;
+                      var step = Math.max(1, Math.floor((routePts.length - startIdx) / 24));
                       marker.setLatLng(routePts[idx]);
-                      if (idx >= routePts.length - 1) idx = startIdx;
-                    }, 2400);
-                  });
+                      var routeTimer = setInterval(function () {
+                        idx = Math.min(routePts.length - 1, idx + step);
+                        marker.setLatLng(routePts[idx]);
+                        if (idx >= routePts.length - 1) {
+                          marker.setPopupContent(popupHtml + '<br><span style="color:#0369a1;font-weight:700;">En puerta · Aguardando confirmación</span>');
+                          clearInterval(routeTimer);
+                        }
+                      }, 4000);
+                    });
+                }
               }
             });
           }

@@ -732,6 +732,24 @@ public class AdminController {
     return "redirect:/app/admin/rutas";
   }
 
+  @PostMapping("/admin/rutas/{id}/eliminar")
+  @PreAuthorize("hasRole('ADMIN')")
+  public String eliminarRuta(
+      @PathVariable("id") UUID rutaId, RedirectAttributes redirectAttributes) {
+    try {
+      logisticaGateway.eliminarRuta(rutaId);
+      if (cacheResilienteService != null) {
+        cacheResilienteService.invalidarCache();
+      }
+      redirectAttributes.addFlashAttribute("flashOk", "Ruta eliminada correctamente.");
+    } catch (Exception e) {
+      redirectAttributes.addFlashAttribute(
+          "flashError",
+          "No se pudo eliminar la ruta. Solo pueden eliminarse rutas que aún no fueron iniciadas.");
+    }
+    return "redirect:/app/admin/rutas";
+  }
+
   @PostMapping("/admin/rutas/{id}/iniciar")
   @PreAuthorize("hasRole('ADMIN')")
   public String iniciarRuta(
@@ -2000,8 +2018,13 @@ public class AdminController {
       }
       String est =
           d.get("estado") != null ? d.get("estado").toString().toUpperCase() : "EN_DEPOSITO";
+      String descDonRaw = d.get("descripcion") != null ? d.get("descripcion").toString() : "";
+      boolean esRetiroDomicilio = descDonRaw.toLowerCase().contains("retiro en:");
       int etapa = 1;
-      String estadoLabel = "En Depósito · Auditada (+10 pts)";
+      String estadoLabel =
+          esRetiroDomicilio
+              ? "Retiro Coordinado · Auditada (+10 pts)"
+              : "En Depósito · Auditada (+10 pts)";
       String destinoLabel = "Pendiente de asignación a comedor";
       if ("VENCIDA".equals(est)) {
         etapa = 0;
@@ -2043,6 +2066,7 @@ public class AdminController {
       row.put("destinoLegible", destinoLabel);
       row.put("ongAsignada", destinoLabel);
       row.put("subcategoriaGrupo", subcatGrupo);
+      row.put("esRetiroDomicilio", esRetiroDomicilio);
       misDonaciones.add(row);
     }
 
@@ -2584,9 +2608,14 @@ public class AdminController {
             don.get("descripcion") != null ? don.get("descripcion").toString().trim() : "";
         if (!desc.isBlank()) {
           // Limpiar sufijo de depósito si viene pegado, dejando foco en los bienes
-          String bienesLimpios = desc.replaceAll("\\s*·\\s*Depósito:.*$", "").trim();
+          String bienesLimpios = desc.replaceAll("\\s*·\\s*(Depósito|Retiro en):.*$", "").trim();
           enriched.put("detalleBienes", bienesLimpios.isBlank() ? desc : bienesLimpios);
         }
+        var origen =
+            com.donatrack.web.service.DepositosCatalogo.resolverOrigenDesdeDescripcion(desc);
+        enriched.put("origenLat", origen.lat());
+        enriched.put("origenLng", origen.lng());
+        enriched.put("origenNombre", origen.nombre());
         if (don.get("subcategoria") != null && !don.get("subcategoria").toString().isBlank()) {
           enriched.put("subcategoria", don.get("subcategoria").toString().trim());
         }
