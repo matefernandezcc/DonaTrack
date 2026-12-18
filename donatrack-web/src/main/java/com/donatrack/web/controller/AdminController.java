@@ -1206,8 +1206,9 @@ public class AdminController {
             bInfo != null
                 ? String.valueOf(bInfo.get("nombreLegible"))
                 : (d.get("correoBeneficiario") != null
+                        && !String.valueOf(d.get("correoBeneficiario")).isBlank()
                     ? String.valueOf(d.get("correoBeneficiario"))
-                    : "Comedor Comunitario La Esperanza");
+                    : "Sin asignar");
         item.put("beneficiarioLegible", benefLeg);
         asignadas.add(item);
       }

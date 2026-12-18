@@ -427,10 +427,6 @@
       });
 
       document.addEventListener('DOMContentLoaded', function () {
-        var fechaVenc = document.getElementById('fechaVencimiento');
-        if (fechaVenc) {
-          fechaVenc.min = new Date().toISOString().split('T')[0];
-        }
         var form = document.getElementById('form-recepcion-deposito');
         var submitBtn = document.getElementById('btn-submit-recepcion');
 
@@ -484,7 +480,7 @@
           }
           if (data.esUsado !== undefined && data.esUsado !== null && String(data.esUsado) !== '' && usadoEl) {
             var uv = String(data.esUsado).toLowerCase();
-            usadoEl.checked = (uv === 'true' || uv === 'usado' || uv === 'si');
+            usadoEl.value = (uv === 'true' || uv === 'usado' || uv === 'si') ? 'true' : 'false';
             filled = true;
           }
           if (filled && form) {
