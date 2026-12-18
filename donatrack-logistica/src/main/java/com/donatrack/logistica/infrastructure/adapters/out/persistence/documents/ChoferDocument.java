@@ -21,4 +21,10 @@ public class ChoferDocument {
   private String legajo;
 
   private String nombre;
+  private String apellido;
+  private String telefono;
+
+  public ChoferDocument(UUID id, String legajo, String nombre) {
+    this(id, legajo, nombre, null, null);
+  }
 }

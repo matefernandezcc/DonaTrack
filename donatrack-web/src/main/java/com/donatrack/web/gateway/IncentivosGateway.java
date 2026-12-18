@@ -110,4 +110,12 @@ public class IncentivosGateway {
       return Collections.emptyList();
     }
   }
+
+  public Map<String, Object> publicarRanking() {
+    return incentivosClient
+        .post()
+        .uri("/api/ranking/publicar")
+        .retrieve()
+        .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+  }
 }

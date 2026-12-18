@@ -94,19 +94,52 @@ public class PlanificacionRutasUseCase implements ProcesarPlanificacionesPendien
 
   private void procesarLote(
       List<ItemPlanificacion> lote, List<Camion> camiones, List<Chofer> choferes) {
-    // Algoritmo de asignación (Bin Packing simplificado)
+    // Balancear flota por menor cantidad de rutas ya asignadas (evita saturar siempre al índice 0)
+    Map<String, Integer> cargaCamiones = new HashMap<>();
+    Map<String, Integer> cargaChoferes = new HashMap<>();
+    List<RutaDeReparto> rutasExistentes = rutaRepository.obtenerTodas();
+    if (rutasExistentes != null) {
+      for (RutaDeReparto r : rutasExistentes) {
+        if (r == null) continue;
+        if (r.getCamion() != null && r.getCamion().getPatente() != null) {
+          String key = r.getCamion().getPatente().trim().toUpperCase();
+          cargaCamiones.merge(key, 1, Integer::sum);
+        }
+        if (r.getChofer() != null && r.getChofer().getLegajo() != null) {
+          String key = r.getChofer().getLegajo().trim().toUpperCase();
+          cargaChoferes.merge(key, 1, Integer::sum);
+        }
+      }
+    }
+    List<Camion> camionesOrdenados = new ArrayList<>(camiones);
+    camionesOrdenados.sort(
+        Comparator.comparingInt(
+            c ->
+                c != null && c.getPatente() != null
+                    ? cargaCamiones.getOrDefault(c.getPatente().trim().toUpperCase(), 0)
+                    : Integer.MAX_VALUE));
+    List<Chofer> choferesOrdenados = new ArrayList<>(choferes);
+    choferesOrdenados.sort(
+        Comparator.comparingInt(
+            ch ->
+                ch != null && ch.getLegajo() != null
+                    ? cargaChoferes.getOrDefault(ch.getLegajo().trim().toUpperCase(), 0)
+                    : Integer.MAX_VALUE));
+
+    // Algoritmo de asignación (Bin Packing con balanceo de flota)
     int camionIndex = 0;
     int choferIndex = 0;
 
     List<RutaDeReparto> rutasCreadas = new ArrayList<>();
-    RutaDeReparto rutaActual = crearNuevaRuta(camiones.get(camionIndex), choferes.get(choferIndex));
+    RutaDeReparto rutaActual =
+        crearNuevaRuta(camionesOrdenados.get(camionIndex), choferesOrdenados.get(choferIndex));
     double pesoAcumulado = 0;
     double volumenAcumulado = 0;
     Map<Direccion, Parada> paradasDeRutaActual = new HashMap<>();
     int ordenParada = 1;
 
     for (ItemPlanificacion item : lote) {
-      Camion camionActual = camiones.get(camionIndex);
+      Camion camionActual = camionesOrdenados.get(camionIndex);
 
       // Validar si excede capacidad de peso o volumen del camión actual
       if (pesoAcumulado + item.getPesoEstimado() > camionActual.getCapacidadCarga()
@@ -117,11 +150,12 @@ public class PlanificacionRutasUseCase implements ProcesarPlanificacionesPendien
         rutasCreadas.add(rutaActual);
 
         // Rotar camión y chofer
-        camionIndex = (camionIndex + 1) % camiones.size();
-        choferIndex = (choferIndex + 1) % choferes.size();
+        camionIndex = (camionIndex + 1) % camionesOrdenados.size();
+        choferIndex = (choferIndex + 1) % choferesOrdenados.size();
 
         // Crear nueva ruta
-        rutaActual = crearNuevaRuta(camiones.get(camionIndex), choferes.get(choferIndex));
+        rutaActual =
+            crearNuevaRuta(camionesOrdenados.get(camionIndex), choferesOrdenados.get(choferIndex));
         pesoAcumulado = 0;
         volumenAcumulado = 0;
         paradasDeRutaActual.clear();

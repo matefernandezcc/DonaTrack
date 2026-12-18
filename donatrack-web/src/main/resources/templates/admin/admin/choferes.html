@@ -73,7 +73,13 @@
                 <td data-label="Teléfono">
                   <div class="slds-truncate" th:text="${chofer.telefono != null and not #strings.isEmpty(chofer.telefono) ? chofer.telefono : '—'}">+54 11 4455-6677</div>
                 </td>
-                <td style="text-align: right;">
+                <td style="text-align: right; white-space: nowrap;">
+                  <button type="button" class="slds-button slds-button_neutral"
+                          style="font-size: 0.8rem; min-height: 30px; padding: 0 10px; margin-right: 6px; font-weight: 600;"
+                          th:attr="data-legajo=${chofer.legajo},data-nombre=${chofer.nombre},data-apellido=${chofer.apellido != null ? chofer.apellido : ''},data-telefono=${chofer.telefono != null ? chofer.telefono : ''}"
+                          onclick="abrirModalEditarChofer(this)">
+                    Editar
+                  </button>
                   <form th:action="@{/app/admin/choferes/{leg}/eliminar(leg=${chofer.legajo})}" method="post" style="display: inline;"
                         th:attr="data-legajo=${chofer.legajo}"
                         onsubmit="return confirm('¿Seguro que deseas dar de baja al chofer con legajo ' + this.getAttribute('data-legajo') + '?');">
@@ -183,6 +189,59 @@
       <div id="backdrop-chofer" class="slds-backdrop slds-backdrop_open" style="z-index: 10000;" onclick="cerrarModalChofer()"></div>
     </div>
 
+    <!-- ==================== SLDS BLUEPRINT: MODAL EDITAR CHOFER ==================== -->
+    <div id="modal-editar-chofer-container" style="display: none;">
+      <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-heading-editar-chofer" class="slds-modal slds-fade-in-open" style="z-index: 10001;">
+        <div class="slds-modal__container" style="max-width: 520px;">
+          <header class="slds-modal__header">
+            <button class="slds-button slds-modal__close dt-modal-close-btn" title="Cerrar modal" aria-label="Cerrar"
+                    type="button" onclick="cerrarModalEditarChofer()">
+              <span aria-hidden="true">✕</span>
+              <span class="slds-assistive-text">Cerrar</span>
+            </button>
+            <h2 id="modal-heading-editar-chofer" class="slds-modal__title slds-hyphenate">Editar Datos del Chofer</h2>
+          </header>
+
+          <form id="form-editar-chofer" method="post" action="/app/admin/choferes/CH-000/editar">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <div class="slds-modal__content slds-p-around_medium">
+              <div class="slds-form-element slds-m-bottom_small">
+                <label class="slds-form-element__label" for="edit-legajo">Número de Legajo</label>
+                <div class="slds-form-element__control">
+                  <input type="text" id="edit-legajo" readonly class="slds-input" style="background: #f1f5f9; font-weight: 700;" />
+                </div>
+              </div>
+              <div class="slds-form-element slds-m-bottom_small">
+                <label class="slds-form-element__label" for="edit-nombre"><abbr class="slds-required" title="requerido">* </abbr>Nombre</label>
+                <div class="slds-form-element__control">
+                  <input type="text" id="edit-nombre" name="nombre" required class="slds-input" />
+                </div>
+              </div>
+              <div class="slds-form-element slds-m-bottom_small">
+                <label class="slds-form-element__label" for="edit-apellido">Apellido</label>
+                <div class="slds-form-element__control">
+                  <input type="text" id="edit-apellido" name="apellido" class="slds-input" />
+                </div>
+              </div>
+              <div class="slds-form-element slds-m-bottom_small">
+                <label class="slds-form-element__label" for="edit-telefono"><abbr class="slds-required" title="requerido">* </abbr>Teléfono / Celular</label>
+                <div class="slds-form-element__control">
+                  <input type="tel" id="edit-telefono" name="telefono" required autocomplete="tel"
+                         maxlength="20" pattern="^\+54 (?:9 )?\d{2,4} \d{2,4}-\d{4}$"
+                         placeholder="Ej: +54 9 11 5566-7788" class="slds-input" />
+                </div>
+              </div>
+            </div>
+            <footer class="slds-modal__footer">
+              <button class="slds-button slds-button_neutral" type="button" onclick="cerrarModalEditarChofer()">Cancelar</button>
+              <button class="slds-button slds-button_brand" type="submit">Guardar Cambios</button>
+            </footer>
+          </form>
+        </div>
+      </section>
+      <div class="slds-backdrop slds-backdrop_open" style="z-index: 10000;" onclick="cerrarModalEditarChofer()"></div>
+    </div>
+
   </div>
 
   <th:block id="extra-scripts">
@@ -195,8 +254,33 @@
         var el = document.getElementById('modal-chofer-container');
         if (el) el.style.display = 'none';
       }
+      function abrirModalEditarChofer(btn) {
+        var legajo = btn.getAttribute('data-legajo') || '';
+        var nombre = btn.getAttribute('data-nombre') || '';
+        var apellido = btn.getAttribute('data-apellido') || '';
+        var telefono = btn.getAttribute('data-telefono') || '';
+        var form = document.getElementById('form-editar-chofer');
+        if (form) form.action = '/app/admin/choferes/' + encodeURIComponent(legajo) + '/editar';
+        var elLeg = document.getElementById('edit-legajo');
+        var elNom = document.getElementById('edit-nombre');
+        var elApe = document.getElementById('edit-apellido');
+        var elTel = document.getElementById('edit-telefono');
+        if (elLeg) elLeg.value = legajo;
+        if (elNom) elNom.value = nombre;
+        if (elApe) elApe.value = apellido;
+        if (elTel) elTel.value = telefono;
+        var modal = document.getElementById('modal-editar-chofer-container');
+        if (modal) modal.style.display = 'block';
+      }
+      function cerrarModalEditarChofer() {
+        var modal = document.getElementById('modal-editar-chofer-container');
+        if (modal) modal.style.display = 'none';
+      }
       document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') cerrarModalChofer();
+        if (e.key === 'Escape') {
+          cerrarModalChofer();
+          cerrarModalEditarChofer();
+        }
       });
 
       function formatLegajo(raw, isDelete) {
@@ -243,6 +327,12 @@
         if (telInput) {
           telInput.addEventListener('blur', function() {
             telInput.value = formatPhoneArg(telInput.value);
+          });
+        }
+        var editTelInput = document.getElementById('edit-telefono');
+        if (editTelInput) {
+          editTelInput.addEventListener('blur', function() {
+            editTelInput.value = formatPhoneArg(editTelInput.value);
           });
         }
       });

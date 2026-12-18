@@ -13,6 +13,7 @@ import com.donatrack.logistica.domain.entities.planificacion.SolicitudPlanificac
 import com.donatrack.logistica.domain.entities.reparto.Camion;
 import com.donatrack.logistica.domain.entities.reparto.Chofer;
 import com.donatrack.logistica.domain.entities.reparto.Direccion;
+import com.donatrack.logistica.domain.entities.reparto.RutaDeReparto;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -99,6 +100,31 @@ class PlanificacionRutasUseCaseTest {
 
     // Verificar que se mandó a eliminar a todos los ítems procesados
     verify(itemPlanificacionRepository, times(1)).eliminarTodos(anyList());
+  }
+
+  @Test
+  void balancea_flota_eligiendo_camion_y_chofer_con_menos_rutas_asignadas() {
+    Camion camion1 = new Camion(UUID.randomUUID(), "AA999ZZ", 20.0, 3.0, 5000.0);
+    Camion camion2 = new Camion(UUID.randomUUID(), "AB123CD", 20.0, 3.0, 5000.0);
+    Chofer chofer1 = new Chofer(UUID.randomUUID(), "CH-901", "Carlos", "Gomez", "+54 9 11 1111-1111");
+    Chofer chofer2 = new Chofer(UUID.randomUUID(), "CH-001", "Nicolas", "Perez", "+54 9 11 2222-2222");
+
+    RutaDeReparto rutaPrevia = new RutaDeReparto();
+    rutaPrevia.setId(UUID.randomUUID());
+    rutaPrevia.setCamion(camion1);
+    rutaPrevia.setChofer(chofer1);
+
+    when(itemPlanificacionRepository.obtenerTodos()).thenReturn(List.of(crearItem()));
+    when(camionRepository.obtenerTodos()).thenReturn(List.of(camion1, camion2));
+    when(choferRepository.obtenerTodos()).thenReturn(List.of(chofer1, chofer2));
+    when(rutaRepository.obtenerTodas()).thenReturn(List.of(rutaPrevia));
+
+    useCase.procesarPlanificacionesPendientes();
+
+    ArgumentCaptor<RutaDeReparto> rutaCaptor = ArgumentCaptor.forClass(RutaDeReparto.class);
+    verify(rutaRepository, times(1)).guardar(rutaCaptor.capture());
+    assertEquals("AB123CD", rutaCaptor.getValue().getCamion().getPatente());
+    assertEquals("CH-001", rutaCaptor.getValue().getChofer().getLegajo());
   }
 
   private ItemPlanificacion crearItem() {

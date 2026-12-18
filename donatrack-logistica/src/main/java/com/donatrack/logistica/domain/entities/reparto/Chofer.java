@@ -14,4 +14,10 @@ public class Chofer {
   private UUID id;
   private String legajo;
   private String nombre;
+  private String apellido;
+  private String telefono;
+
+  public Chofer(UUID id, String legajo, String nombre) {
+    this(id, legajo, nombre, null, null);
+  }
 }

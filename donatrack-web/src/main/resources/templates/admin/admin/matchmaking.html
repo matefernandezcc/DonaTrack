@@ -265,7 +265,11 @@
                 <td th:text="${da.descripcion}">Bienes</td>
                 <td th:text="${da.donanteLegible}">Donante</td>
                 <td><strong style="color: #014486;" th:text="${da.beneficiarioLegible}">ONG</strong></td>
-                <td><span class="slds-badge" style="background: #dcfce7; color: #166534; font-weight: 700;" th:text="${da.estado}">ASIGNADA</span></td>
+                <td>
+                  <span class="slds-badge"
+                        th:style="${da.estado == 'VENCIDA' or da.estado == 'ENTREGA_FALLIDA'} ? 'background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-weight: 700;' : (${da.estado == 'ENTREGADA'} ? 'background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; font-weight: 700;' : (${da.estado == 'EN_TRASLADO'} ? 'background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700;' : 'background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; font-weight: 700;'))"
+                        th:text="${da.estado}">ASIGNADA</span>
+                </td>
               </tr>
             </tbody>
           </table>

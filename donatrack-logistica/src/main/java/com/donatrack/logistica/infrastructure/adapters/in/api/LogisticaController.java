@@ -197,6 +197,18 @@ public class LogisticaController {
   }
 
   @Operation(
+      summary = "Actualizar chofer",
+      description = "Actualiza el nombre, apellido y teléfono de contacto de un chofer existente.")
+  @ApiResponse(responseCode = "200", description = "Chofer actualizado exitosamente")
+  @PutMapping("/choferes/{legajo}")
+  public ResponseEntity<Void> actualizarChofer(
+      @PathVariable String legajo, @RequestBody Chofer chofer) {
+    chofer.setLegajo(legajo);
+    choferRepository.guardar(chofer);
+    return ResponseEntity.ok().build();
+  }
+
+  @Operation(
       summary = "Listar choferes",
       description = "Devuelve todos los choferes habilitados en el sistema logístico.")
   @ApiResponse(responseCode = "200", description = "Lista de choferes obtenida")

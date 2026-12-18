@@ -631,6 +631,46 @@ public class AdminController {
     return "redirect:/app/admin/choferes";
   }
 
+  @PostMapping("/admin/choferes/{legajo}/editar")
+  @PreAuthorize("hasRole('ADMIN')")
+  public String actualizarChofer(
+      @PathVariable("legajo") String legajo,
+      @RequestParam("nombre") String nombre,
+      @RequestParam(name = "apellido", required = false, defaultValue = "") String apellido,
+      @RequestParam("telefono") String telefono,
+      RedirectAttributes redirectAttributes) {
+    String telRaw = telefono != null ? telefono.trim() : "";
+    String telFinal =
+        com.donatrack.web.util.InputFormatUtils.esCelularAdminValido(telRaw)
+            ? telRaw
+            : com.donatrack.web.util.InputFormatUtils.normalizarCelularArg(telRaw);
+    if (!com.donatrack.web.util.InputFormatUtils.esCelularAdminValido(telFinal)) {
+      redirectAttributes.addFlashAttribute(
+          "flashError",
+          "Teléfono inválido. Usá formato argentino con código de área (ej: +54 9 11 5566-7788).");
+      return "redirect:/app/admin/choferes";
+    }
+    try {
+      com.donatrack.web.dto.ChoferDto dto =
+          new com.donatrack.web.dto.ChoferDto(
+              legajo,
+              nombre != null ? nombre.trim() : "",
+              apellido != null ? apellido.trim() : "",
+              telFinal);
+      logisticaGateway.actualizarChofer(legajo, dto);
+      if (cacheResilienteService != null) {
+        cacheResilienteService.invalidarCache();
+      }
+      registrarNotificacionSistema(null, "Datos del chofer " + legajo + " actualizados.");
+      redirectAttributes.addFlashAttribute(
+          "flashOk", "Datos del chofer " + legajo + " actualizados correctamente.");
+    } catch (Exception e) {
+      redirectAttributes.addFlashAttribute(
+          "flashError", "No se pudieron actualizar los datos del chofer " + legajo + ".");
+    }
+    return "redirect:/app/admin/choferes";
+  }
+
   @PostMapping("/admin/choferes/{legajo}/eliminar")
   @PreAuthorize("hasRole('ADMIN')")
   public String eliminarChofer(
@@ -785,6 +825,26 @@ public class AdminController {
 
     String shortCode = clean.substring(0, 4).toUpperCase();
     return "Donante Verificado #" + shortCode;
+  }
+
+  @PostMapping("/admin/ranking/publicar")
+  @PreAuthorize("hasRole('ADMIN')")
+  public String publicarRankingMensual(RedirectAttributes redirectAttributes) {
+    try {
+      Map<String, Object> resp = incentivosGateway.publicarRanking();
+      boolean notificado = resp != null && Boolean.TRUE.equals(resp.get("notificado"));
+      String msg =
+          notificado
+              ? "Resultados del podio mensual publicados y difundidos correctamente (Discord / canales conectados vía n8n)."
+              : "Ranking mensual consolidado, aunque el canal externo (n8n) no respondió en este momento.";
+      registrarNotificacionSistema(null, msg);
+      redirectAttributes.addFlashAttribute(notificado ? "flashOk" : "flashError", msg);
+    } catch (Exception e) {
+      redirectAttributes.addFlashAttribute(
+          "flashError",
+          "No se pudieron publicar los resultados del ranking en este momento. Intentá nuevamente.");
+    }
+    return "redirect:/app/admin/ranking";
   }
 
   @GetMapping("/admin/ranking")
@@ -1942,8 +2002,16 @@ public class AdminController {
           d.get("estado") != null ? d.get("estado").toString().toUpperCase() : "EN_DEPOSITO";
       int etapa = 1;
       String estadoLabel = "En Depósito · Auditada (+10 pts)";
-      String destinoLabel = "Pendiente de Matchmaking con Comedor";
-      if ("ASIGNADA".equals(est)
+      String destinoLabel = "Pendiente de asignación a comedor";
+      if ("VENCIDA".equals(est)) {
+        etapa = 0;
+        estadoLabel = "Vencida · Descartada";
+        destinoLabel = "Retirada por control sanitario";
+      } else if ("ENTREGA_FALLIDA".equals(est)) {
+        etapa = 0;
+        estadoLabel = "Entrega Fallida · Replanificando";
+        destinoLabel = "En replanificación logística";
+      } else if ("ASIGNADA".equals(est)
           || "EN_ENTREGA".equals(est)
           || "EN_TRASLADO".equals(est)
           || "ENTREGADA".equals(est)) {
@@ -2483,24 +2551,49 @@ public class AdminController {
 
   private List<Map<String, Object>> filtrarEntregasDeBeneficiario(
       List<Map<String, Object>> entregas, UUID beneficiarioId, String emailOrganizacion) {
-    if (entregas == null
-        || entregas.isEmpty()
-        || beneficiarioId == null
-        || DEFAULT_BENEFICIARIA_ID.equals(beneficiarioId)) {
+    if (entregas == null || entregas.isEmpty() || beneficiarioId == null) {
       return entregas != null ? entregas : Collections.emptyList();
+    }
+    List<Map<String, Object>> todasDonaciones = donacionesGateway.listarDonaciones(null, null);
+    if (DEFAULT_BENEFICIARIA_ID.equals(beneficiarioId)
+        && (todasDonaciones == null || todasDonaciones.isEmpty())) {
+      return entregas;
+    }
+    Map<String, Map<String, Object>> donacionesPorId = new HashMap<>();
+    if (todasDonaciones != null) {
+      for (Map<String, Object> d : todasDonaciones) {
+        if (d != null && d.get("id") != null) {
+          donacionesPorId.put(d.get("id").toString().toLowerCase(), d);
+        }
+      }
     }
     java.util.Set<String> donacionIdsPropios = new java.util.HashSet<>();
     for (Map<String, Object> d :
         listarDonacionesDeBeneficiario(beneficiarioId, emailOrganizacion)) {
       donacionIdsPropios.add(d.get("id").toString().toLowerCase());
     }
-    return entregas.stream()
-        .filter(
-            e ->
-                e != null
-                    && e.get("idEntrega") != null
-                    && donacionIdsPropios.contains(e.get("idEntrega").toString().toLowerCase()))
-        .toList();
+    List<Map<String, Object>> resultado = new ArrayList<>();
+    for (Map<String, Object> e : entregas) {
+      if (e == null || e.get("idEntrega") == null) continue;
+      String idLower = e.get("idEntrega").toString().toLowerCase();
+      if (!donacionIdsPropios.contains(idLower)) continue;
+      Map<String, Object> enriched = new LinkedHashMap<>(e);
+      Map<String, Object> don = donacionesPorId.get(idLower);
+      if (don != null) {
+        String desc =
+            don.get("descripcion") != null ? don.get("descripcion").toString().trim() : "";
+        if (!desc.isBlank()) {
+          // Limpiar sufijo de depósito si viene pegado, dejando foco en los bienes
+          String bienesLimpios = desc.replaceAll("\\s*·\\s*Depósito:.*$", "").trim();
+          enriched.put("detalleBienes", bienesLimpios.isBlank() ? desc : bienesLimpios);
+        }
+        if (don.get("subcategoria") != null && !don.get("subcategoria").toString().isBlank()) {
+          enriched.put("subcategoria", don.get("subcategoria").toString().trim());
+        }
+      }
+      resultado.add(enriched);
+    }
+    return resultado;
   }
 
   private Map<String, String> resolverDatosOrganizacionBeneficiaria(

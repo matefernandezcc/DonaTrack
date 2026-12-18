@@ -31,22 +31,65 @@
           </div>
         </header>
 
-        <!-- Selector SLDS de Mes / Año para Auditoría Histórica (UX-19) -->
-        <div class="slds-grid slds-grid_vertical-align-center" style="gap: 8px;">
-          <label class="slds-form-element__label slds-m-bottom_none" for="selector-periodo-ranking" style="font-weight: 700; white-space: nowrap;">
-            Período:
-          </label>
-          <div class="slds-select_container" style="min-width: 230px;">
-            <select id="selector-periodo-ranking" class="slds-select" onchange="cambiarPeriodoRanking(this.value)" aria-label="Seleccionar período del ranking">
-              <option value="ACTUAL" selected th:text="${periodoActualLabel != null ? periodoActualLabel : 'Período En Curso'}">Noviembre 2026 (En Curso)</option>
-              <option th:each="h : ${historial}"
-                      th:value="${h.periodoKey != null ? h.periodoKey : (h.anio + '-' + h.mes)}"
-                      th:text="${(h.mesNombre != null ? h.mesNombre : ('Mes ' + h.mes)) + ' ' + h.anio}">
-                Octubre 2026
-              </option>
-            </select>
+        <!-- Selector SLDS de Mes / Año + Botón Publicar Resultados (Discord / n8n) -->
+        <div class="slds-grid slds-grid_vertical-align-center slds-wrap" style="gap: 10px;">
+          <div class="slds-grid slds-grid_vertical-align-center" style="gap: 6px;">
+            <label class="slds-form-element__label slds-m-bottom_none" for="selector-periodo-ranking" style="font-weight: 700; white-space: nowrap;">
+              Período:
+            </label>
+            <div class="slds-select_container" style="min-width: 210px;">
+              <select id="selector-periodo-ranking" class="slds-select" onchange="cambiarPeriodoRanking(this.value)" aria-label="Seleccionar período del ranking">
+                <option value="ACTUAL" selected th:text="${periodoActualLabel != null ? periodoActualLabel : 'Período En Curso'}">Noviembre 2026 (En Curso)</option>
+                <option th:each="h : ${historial}"
+                        th:value="${h.periodoKey != null ? h.periodoKey : (h.anio + '-' + h.mes)}"
+                        th:text="${(h.mesNombre != null ? h.mesNombre : ('Mes ' + h.mes)) + ' ' + h.anio}">
+                  Octubre 2026
+                </option>
+              </select>
+            </div>
+          </div>
+          <form th:action="@{/app/admin/ranking/publicar}" method="post" style="margin: 0;"
+                onsubmit="return confirm('¿Publicar ahora el podio mensual en los canales de difusión conectados (Discord vía n8n)?');">
+            <button type="submit" id="btn-publicar-ranking" class="slds-button slds-button_brand"
+                    style="font-weight: 700; min-height: 36px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+              <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
+                <use th:href="@{/assets/slds-icons/utility-sprite/svg/symbols.svg#broadcast}"></use>
+              </svg>
+              Publicar Resultados
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Podio Visual Top 3 -->
+      <div id="podio-visual-container" th:if="${ranking != null and !#lists.isEmpty(ranking)}"
+           style="padding: 20px 24px 16px; border-bottom: 1px solid #e2e8f0; background: linear-gradient(180deg, rgba(1,118,211,0.04) 0%, rgba(255,255,255,0) 100%);">
+        <div id="podio-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; margin: 0 auto;">
+          <!-- #2 Plata -->
+          <div th:if="${#lists.size(ranking) >= 2}"
+               style="border: 1.5px solid #cbd5e1; border-top: 4px solid #94a3b8; border-radius: 10px; padding: 16px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+            <span class="slds-badge dt-rank-badge dt-rank-badge_silver" style="font-size: 0.82rem; font-weight: 800; margin-bottom: 8px;">2° Puesto · Plata</span>
+            <div style="font-size: 1.05rem; font-weight: 800; margin: 4px 0;" th:text="${ranking[1]['nombre']}">Donante 2</div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #166534;" th:text="${ranking[1]['donaciones']} + ' entregas / misiones'">1 donación</div>
+          </div>
+          <!-- #1 Oro (destacado) -->
+          <div th:if="${#lists.size(ranking) >= 1}"
+               style="border: 2px solid #f59e0b; border-top: 5px solid #d97706; border-radius: 10px; padding: 22px 16px; text-align: center; box-shadow: 0 6px 18px rgba(217,119,6,0.14);">
+            <span class="slds-badge dt-rank-badge dt-rank-badge_gold" style="font-size: 0.86rem; font-weight: 800; margin-bottom: 8px;">1° Puesto · Oro</span>
+            <div style="font-size: 1.2rem; font-weight: 800; margin: 4px 0;" th:text="${ranking[0]['nombre']}">Donante 1</div>
+            <div style="font-size: 0.9rem; font-weight: 800; color: #b45309;" th:text="${ranking[0]['donaciones']} + ' entregas / misiones'">2 donaciones</div>
+          </div>
+          <!-- #3 Bronce -->
+          <div th:if="${#lists.size(ranking) >= 3}"
+               style="border: 1.5px solid #fdba74; border-top: 4px solid #c2410c; border-radius: 10px; padding: 14px 16px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+            <span class="slds-badge dt-rank-badge dt-rank-badge_bronze" style="font-size: 0.82rem; font-weight: 800; margin-bottom: 8px;">3° Puesto · Bronce</span>
+            <div style="font-size: 1.02rem; font-weight: 800; margin: 4px 0;" th:text="${ranking[2]['nombre']}">Donante 3</div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #166534;" th:text="${ranking[2]['donaciones']} + ' entregas / misiones'">1 donación</div>
           </div>
         </div>
+        <p class="slds-text-body_small slds-text-color_weak slds-text-align_center" style="margin-top: 10px; font-size: 0.76rem;">
+          Criterio oficial del podio: ordenado por misiones completadas del período y puntaje de gamificación certificado. Al presionar <strong>Publicar Resultados</strong> se difunde automáticamente vía n8n a Discord y futuros canales conectados.
+        </p>
       </div>
 
       <div class="slds-card__body slds-card__body_inner slds-p-around_none">
@@ -151,7 +194,33 @@
           }
 
           renderizarFilasRanking(listaAMostrar, unidad);
+          renderizarPodioVisual(listaAMostrar, unidad);
         };
+
+        function renderizarPodioVisual(items, unidadLabel) {
+          var cont = document.getElementById('podio-visual-container');
+          var grid = document.getElementById('podio-cards-grid');
+          if (!cont || !grid) return;
+          if (!items || items.length === 0) {
+            cont.style.display = 'none';
+            return;
+          }
+          cont.style.display = 'block';
+          grid.innerHTML = '';
+          var orden = [];
+          if (items[1]) orden.push({ idx: 2, item: items[1], label: '2° Puesto · Plata', cls: 'dt-rank-badge_silver', border: '1.5px solid #cbd5e1; border-top: 4px solid #94a3b8; padding: 16px;' });
+          if (items[0]) orden.push({ idx: 1, item: items[0], label: '1° Puesto · Oro', cls: 'dt-rank-badge_gold', border: '2px solid #f59e0b; border-top: 5px solid #d97706; padding: 22px 16px; box-shadow: 0 6px 18px rgba(217,119,6,0.14);' });
+          if (items[2]) orden.push({ idx: 3, item: items[2], label: '3° Puesto · Bronce', cls: 'dt-rank-badge_bronze', border: '1.5px solid #fdba74; border-top: 4px solid #c2410c; padding: 14px 16px;' });
+          orden.forEach(function (entry) {
+            var card = document.createElement('div');
+            card.setAttribute('style', entry.border + ' border-radius: 10px; text-align: center;');
+            card.innerHTML =
+              '<span class="slds-badge dt-rank-badge ' + entry.cls + '" style="font-size:0.82rem;font-weight:800;margin-bottom:8px;">' + entry.label + '</span>' +
+              '<div style="font-size:1.05rem;font-weight:800;margin:4px 0;">' + escapeHtml(entry.item.nombre || 'Donante') + '</div>' +
+              '<div style="font-size:0.84rem;font-weight:700;color:#166534;">' + (entry.item.donaciones != null ? entry.item.donaciones : 0) + ' ' + escapeHtml(unidadLabel || 'donaciones') + '</div>';
+            grid.appendChild(card);
+          });
+        }
 
         function escapeHtml(str) {
           if (!str) return '';
