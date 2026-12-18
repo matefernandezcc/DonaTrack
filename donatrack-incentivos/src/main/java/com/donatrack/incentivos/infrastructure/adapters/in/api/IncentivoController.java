@@ -339,6 +339,7 @@ public class IncentivoController {
           "Devuelve los rankings mensuales históricos guardados con las posiciones de los donantes")
   @ApiResponse(responseCode = "200", description = "Historial de rankings obtenido")
   @GetMapping("/ranking/historial")
+  @org.springframework.transaction.annotation.Transactional(readOnly = true)
   public ResponseEntity<List<Map<String, Object>>> obtenerHistorialRankings() {
     if (rankingMensualJpaRepository == null) {
       return ResponseEntity.ok(Collections.emptyList());
@@ -402,6 +403,9 @@ public class IncentivoController {
           posiciones.add(pMap);
         }
       }
+      posiciones.sort(
+          Comparator.comparingInt(
+              p -> p.get("posicion") instanceof Number n ? n.intValue() : Integer.MAX_VALUE));
       map.put("posiciones", posiciones);
       result.add(map);
     }

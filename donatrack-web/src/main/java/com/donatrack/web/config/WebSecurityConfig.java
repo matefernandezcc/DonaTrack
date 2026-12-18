@@ -47,7 +47,7 @@ public class WebSecurityConfig {
                                     + "img-src 'self' data: blob: https:; "
                                     + "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://*.my.site.com; "
                                     + "frame-src 'self' https://*.my.site.com https://*.salesforce.com https://*.salesforce-scrt.com; "
-                                    + "connect-src 'self' https://blobatar.dev https://cdn.c360a.salesforce.com https://*.salesforce.com https://*.my.site.com https://*.salesforce-scrt.com https://*.tile.openstreetmap.org; "
+                                    + "connect-src 'self' https://blobatar.dev https://cdn.c360a.salesforce.com https://*.salesforce.com https://*.my.site.com https://*.salesforce-scrt.com https://*.tile.openstreetmap.org https://router.project-osrm.org; "
                                     + "frame-ancestors 'none';"))
                     .httpStrictTransportSecurity(
                         hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))

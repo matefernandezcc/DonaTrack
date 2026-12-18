@@ -107,4 +107,61 @@ public class MatchmakerServiceTest {
 
     assertNotNull(sugerencias);
   }
+
+  @Test
+  public void testMatchmakingSemanticoPriorizaOngConNecesidadExactaYSubAtendidos() {
+    MatchmakerService service = new MatchmakerService();
+
+    Beneficiario utnianos = new Beneficiario();
+    utnianos.setCorreoRepresentante("utnianos@gmail.com");
+    utnianos.registrarNecesidad(
+        new NecesidadExtraordinaria(
+            "Alimentos", new Subcategoria("Alimentos no perecederos", "Alimentos"), 20));
+
+    Beneficiario unicef = new Beneficiario();
+    unicef.setCorreoRepresentante("unicefong@gmail.com");
+    unicef.registrarNecesidad(
+        new NecesidadExtraordinaria(
+            "Juguetes para Navidad", new Subcategoria("Juguetes y Recreación", "Juguetes"), 50));
+    unicef.registrarNecesidad(
+        new NecesidadExtraordinaria(
+            "Zapatillas o Ropa", new Subcategoria("Ropa y Abrigo", "Ropa"), 50));
+    unicef.registrarNecesidad(
+        new NecesidadExtraordinaria(
+            "Leche en Polvo", new Subcategoria("Alimentos no perecederos", "Alimentos"), 10));
+
+    // Donación 1: Juguetes con instancia NUEVA de Subcategoria (como JPA) -> debe elegir Unicef primero
+    Donacion donJuguetes =
+        new Donacion(new Subcategoria("Juguetes y Recreación", "Juguetes"));
+    donJuguetes.agregarBien(
+        new com.donatrack.donaciones.domain.entities.donacion.Bien(
+            "Juguetes varios · Depósito: Palermo", 42, "UNIDADES", false, null));
+
+    java.util.Map<java.util.UUID, Integer> carga =
+        java.util.Map.of(utnianos.getId(), 8, unicef.getId(), 0);
+
+    List<Beneficiario> sugJuguetes =
+        service.obtenerSugerencias(donJuguetes, List.of(utnianos, unicef), carga);
+    assertFalse(sugJuguetes.isEmpty());
+    assertEquals(unicef.getId(), sugJuguetes.get(0).getId());
+
+    // Donación 2: Leche en polvo -> ambas tienen Alimentos, pero Unicef coincide por texto "Leche en Polvo" y tiene menos carga
+    Donacion donLeche =
+        new Donacion(new Subcategoria("Alimentos No Perecederos", "Alimentos"));
+    donLeche.agregarBien(
+        new com.donatrack.donaciones.domain.entities.donacion.Bien(
+            "Leche en polvo · Depósito: Chacarita", 4, "UNIDADES", false, null));
+    List<Beneficiario> sugLeche =
+        service.obtenerSugerencias(donLeche, List.of(utnianos, unicef), carga);
+    assertEquals(unicef.getId(), sugLeche.get(0).getId());
+
+    // Donación 3: Calzado usado -> familia compatible con Ropa y Abrigo (Unicef)
+    Donacion donCalzado = new Donacion(new Subcategoria("Calzado", "Calzado"));
+    donCalzado.agregarBien(
+        new com.donatrack.donaciones.domain.entities.donacion.Bien(
+            "Zapatillas deportivas usadas", 2, "PARES", true, null));
+    List<Beneficiario> sugCalzado =
+        service.obtenerSugerencias(donCalzado, List.of(utnianos, unicef), carga);
+    assertEquals(unicef.getId(), sugCalzado.get(0).getId());
+  }
 }

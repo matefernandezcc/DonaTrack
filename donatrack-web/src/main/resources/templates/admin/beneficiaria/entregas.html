@@ -157,6 +157,17 @@
                   </span>
                 </div>
 
+                <!-- Contenido de la Donación (Auditoría de Bienes al arribo) -->
+                <div th:if="${e.detalleBienes != null or e.subcategoria != null}"
+                     style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 2px;">
+                    <span style="font-size: 0.7rem; font-weight: 800; color: #0369a1; text-transform: uppercase;">Contenido a recibir</span>
+                    <span th:if="${e.subcategoria != null}" class="slds-badge slds-badge_lightest" style="font-size: 0.68rem; font-weight: 700;" th:text="${e.subcategoria}">Alimentos</span>
+                  </div>
+                  <div style="font-size: 0.84rem; font-weight: 700; color: #0f172a; line-height: 1.35;"
+                       th:text="${e.detalleBienes != null ? e.detalleBienes : e.subcategoria}">15.0 unidades de Arroz</div>
+                </div>
+
                 <!-- Datos Logísticos Clave -->
                 <div style="margin-bottom: 12px; font-size: 0.84rem; color: #334155;">
                   <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
@@ -179,7 +190,7 @@
               <!-- Botón Accionable Directo -->
               <div>
                 <button type="button" class="slds-button slds-button_brand slds-button_stretch"
-                        th:attr="data-id=${e.idEntrega},data-patente=${e.patente},data-codigo=${e.codigoCorto},data-chofer=${e.choferNombre},data-peso=${e.peso},data-dir=${e.direccion}"
+                        th:attr="data-id=${e.idEntrega},data-patente=${e.patente},data-codigo=${e.codigoCorto},data-chofer=${e.choferNombre},data-peso=${e.peso},data-dir=${e.direccion},data-bienes=${e.detalleBienes != null ? e.detalleBienes : ''},data-subcat=${e.subcategoria != null ? e.subcategoria : ''}"
                         onclick="abrirModalConfirmacionDesdeBoton(this)"
                         style="border-radius: 6px; font-weight: 700; min-height: 38px;">
                   Confirmar Entrega
@@ -290,6 +301,7 @@
               <tr th:each="r : ${entregasRecibidas}" class="slds-hint-parent">
                 <td style="font-weight: 700; color: #014486; padding: 10px 14px;">
                   <span th:text="${r.codigoCorto}">#DT-3200</span>
+                  <div th:if="${r.detalleBienes != null}" style="font-size: 0.76rem; font-weight: 600; color: #334155; margin-top: 2px;" th:text="${r.detalleBienes}">Arroz</div>
                 </td>
                 <td style="color: #334155; padding: 10px 14px;" th:text="${r.direccion}">Calle 50 742, La Plata</td>
                 <td style="color: #475569; padding: 10px 14px;">
@@ -333,7 +345,7 @@
           
           <!-- Header Modal -->
           <header class="slds-modal__header" style="background: linear-gradient(135deg, #166534 0%, #15803d 100%); color: #ffffff; border-top-left-radius: 8px; border-top-right-radius: 8px; position: relative;">
-            <button class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarModalConfirmacion()" title="Cerrar modal" aria-label="Cerrar">
+            <button type="button" class="slds-button slds-modal__close dt-modal-close-btn" onclick="cerrarModalConfirmacion()" title="Cerrar modal" aria-label="Cerrar">
               <span aria-hidden="true">✕</span>
               <span class="slds-assistive-text">Cerrar</span>
             </button>
@@ -360,6 +372,10 @@
                 <strong id="modal-codigo" style="font-size: 1.2rem; color: #014486;">#DT-XXXX</strong>
               </div>
               <div style="font-size: 0.88rem; color: #1e293b; display: flex; flex-direction: column; gap: 4px;">
+                <div id="modal-bienes-row" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px; margin-bottom: 6px;">
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #1e40af; text-transform: uppercase; display: block;">Mercadería esperada a controlar</span>
+                  <strong id="modal-bienes" style="color: #0f172a;">—</strong>
+                </div>
                 <div>Camión Patente: <strong id="modal-patente">AA123BB</strong> <span id="modal-chofer" class="slds-text-color_weak"></span></div>
                 <div>Destino: <span id="modal-dir">Sede Comedor</span></div>
                 <div>Carga Estimada: <strong id="modal-peso">85 kg</strong></div>
@@ -510,6 +526,8 @@
           var plottedReal = 0;
 
           if (Array.isArray(entregasPendientes)) {
+            var depositoBase = [-34.5986, -58.4201];
+            var depositoAlt = [-34.6181, -58.4333];
             entregasPendientes.forEach(function (e) {
               var lat = Number(e && e.lat);
               var lng = Number(e && e.lng);
@@ -524,6 +542,7 @@
               });
               var marker = L.marker([lat, lng], { icon: truckIcon }).addTo(map);
               var popupHtml = '<strong>🚚 ' + escapeHtml(e.codigoCorto || 'Envío') + '</strong>'
+                + (e.detalleBienes ? '<br>Contenido: <strong>' + escapeHtml(e.detalleBienes) + '</strong>' : '')
                 + '<br>Patente: <code>' + escapeHtml(e.patente || 'S/D') + '</code>'
                 + '<br>Chofer: ' + escapeHtml(e.choferNombre || 'Asignado')
                 + '<br>Destino: ' + escapeHtml(e.direccion || 'Punto de entrega')
@@ -531,6 +550,56 @@
                 + (e.ultimaActualizacion ? '<br><span style="font-size:0.75rem;color:#64748b;">Última act.: ' + escapeHtml(e.ultimaActualizacion) + '</span>' : '');
               marker.bindPopup(popupHtml);
               bounds.push([lat, lng]);
+
+              if (esActiva) {
+                var oLat = Number(e && e.origenLat);
+                var oLng = Number(e && e.origenLng);
+                var orig = (Number.isFinite(oLat) && Number.isFinite(oLng))
+                  ? [oLat, oLng]
+                  : ((Math.abs(lat - depositoBase[0]) + Math.abs(lng - depositoBase[1])) < 0.004 ? depositoAlt : depositoBase);
+                var origName = (e && e.origenNombre) ? e.origenNombre : 'Depósito DonaTrack';
+                var mismaUbic = (Math.abs(lat - orig[0]) + Math.abs(lng - orig[1])) < 0.0015;
+                bounds.push(orig);
+                L.circleMarker(orig, { radius: 5, fillColor: '#0176d3', color: '#fff', weight: 2, fillOpacity: 0.9 })
+                  .addTo(map).bindTooltip(origName);
+                L.circleMarker([lat, lng], { radius: 6, fillColor: '#166534', color: '#fff', weight: 2, fillOpacity: 0.9 })
+                  .addTo(map).bindTooltip('Sede Destino');
+
+                if (!mismaUbic) {
+                  var osrmUrl = 'https://router.project-osrm.org/route/v1/driving/'
+                    + orig[1] + ',' + orig[0] + ';' + lng + ',' + lat + '?overview=full&geometries=geojson';
+                  fetch(osrmUrl)
+                    .then(function (res) { if (!res.ok) throw new Error('OSRM'); return res.json(); })
+                    .then(function (json) {
+                      var coords = json && json.routes && json.routes[0] && json.routes[0].geometry && json.routes[0].geometry.coordinates;
+                      if (!Array.isArray(coords) || coords.length < 2) throw new Error('No coords');
+                      return coords.map(function (c) { return [c[1], c[0]]; });
+                    })
+                    .catch(function () {
+                      var pts = [];
+                      for (var k = 0; k <= 20; k++) {
+                        var t = k / 20;
+                        pts.push([orig[0] + (lat - orig[0]) * t, orig[1] + (lng - orig[1]) * t]);
+                      }
+                      return pts;
+                    })
+                    .then(function (routePts) {
+                      L.polyline(routePts, { color: '#ea580c', weight: 3.5, opacity: 0.75, dashArray: '7, 6' }).addTo(map);
+                      var startIdx = Math.min(routePts.length - 1, Math.max(1, Math.floor(routePts.length * 0.1)));
+                      var idx = startIdx;
+                      var step = Math.max(1, Math.floor((routePts.length - startIdx) / 24));
+                      marker.setLatLng(routePts[idx]);
+                      var routeTimer = setInterval(function () {
+                        idx = Math.min(routePts.length - 1, idx + step);
+                        marker.setLatLng(routePts[idx]);
+                        if (idx >= routePts.length - 1) {
+                          marker.setPopupContent(popupHtml + '<br><span style="color:#0369a1;font-weight:700;">En puerta · Aguardando confirmación</span>');
+                          clearInterval(routeTimer);
+                        }
+                      }, 4000);
+                    });
+                }
+              }
             });
           }
 
@@ -674,6 +743,8 @@
         var chofer = btn.getAttribute('data-chofer');
         var peso = btn.getAttribute('data-peso');
         var dir = btn.getAttribute('data-dir');
+        var bienes = btn.getAttribute('data-bienes') || '';
+        var subcat = btn.getAttribute('data-subcat') || '';
 
         document.getElementById('form-idDonacion').value = id || '';
         document.getElementById('form-patenteCamion').value = patente || '';
@@ -682,6 +753,17 @@
         document.getElementById('modal-chofer').textContent = chofer ? '(' + chofer + ')' : '';
         document.getElementById('modal-peso').textContent = peso ? peso + ' kg' : 'Carga asignada';
         document.getElementById('modal-dir').textContent = dir || 'Sede Comedor';
+        var bienesRow = document.getElementById('modal-bienes-row');
+        var bienesTxt = document.getElementById('modal-bienes');
+        if (bienesRow && bienesTxt) {
+          var resumenBienes = bienes ? (subcat ? bienes + ' · ' + subcat : bienes) : subcat;
+          if (resumenBienes) {
+            bienesTxt.textContent = resumenBienes;
+            bienesRow.style.display = 'block';
+          } else {
+            bienesRow.style.display = 'none';
+          }
+        }
 
         // Reset limpio para evitar arrastrar fotos de entregas anteriores
         var fileInput = document.getElementById('cameraFile');

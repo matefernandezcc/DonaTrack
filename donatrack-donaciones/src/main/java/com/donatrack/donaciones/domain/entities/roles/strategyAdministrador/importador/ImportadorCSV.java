@@ -7,9 +7,14 @@ import com.donatrack.donaciones.domain.entities.persona.PersonaFactory;
 import com.donatrack.donaciones.domain.entities.persona.PersonaHumana;
 import com.donatrack.donaciones.domain.entities.persona.PersonaJuridica;
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.StringReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -30,26 +35,48 @@ public class ImportadorCSV implements ImportadorStrategy {
     return this.personaRepository.obtenerTodas();
   }
 
+  private static String decodificarContenido(byte[] bytes) {
+    try {
+      String utf8 =
+          StandardCharsets.UTF_8
+              .newDecoder()
+              .onMalformedInput(CodingErrorAction.REPORT)
+              .onUnmappableCharacter(CodingErrorAction.REPORT)
+              .decode(ByteBuffer.wrap(bytes))
+              .toString();
+      return utf8.replaceFirst("^\\uFEFF", "");
+    } catch (CharacterCodingException ex) {
+      return new String(bytes, Charset.forName("Windows-1252")).replaceFirst("^\\uFEFF", "");
+    }
+  }
+
+  private static String normalizarSinTildes(String texto) {
+    if (texto == null) return "";
+    String nfd = Normalizer.normalize(texto, Normalizer.Form.NFD);
+    return nfd.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").replace("\uFFFD", "");
+  }
+
   @Override
   public void importar(Archivo archivo) {
-    if (archivo == null || archivo.getContenido() == null) {
+    if (archivo == null || archivo.getContenido() == null || archivo.getContenido().length == 0) {
       return;
     }
 
+    String contenido = decodificarContenido(archivo.getContenido());
     String linea;
     String separador = ",";
     int creados = 0;
     int actualizados = 0;
 
-    try (BufferedReader br =
-        new BufferedReader(
-            new InputStreamReader(new ByteArrayInputStream(archivo.getContenido())))) {
+    try (BufferedReader br = new BufferedReader(new StringReader(contenido))) {
       br.readLine(); // Saltar encabezado
 
       while ((linea = br.readLine()) != null) {
-        String[] datos = linea.split(separador);
+        if (linea.isBlank()) continue;
+        String lineaLimpia = normalizarSinTildes(linea);
+        String[] datos = lineaLimpia.split(separador);
         if (datos.length < 5) continue;
-        String email = datos[4];
+        String email = datos[4].trim();
 
         Optional<Persona> personaExistenteOpt = personaRepository.buscarPorEmail(email);
 

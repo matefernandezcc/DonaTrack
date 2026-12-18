@@ -197,6 +197,18 @@ public class LogisticaController {
   }
 
   @Operation(
+      summary = "Actualizar chofer",
+      description = "Actualiza el nombre, apellido y teléfono de contacto de un chofer existente.")
+  @ApiResponse(responseCode = "200", description = "Chofer actualizado exitosamente")
+  @PutMapping("/choferes/{legajo}")
+  public ResponseEntity<Void> actualizarChofer(
+      @PathVariable String legajo, @RequestBody Chofer chofer) {
+    chofer.setLegajo(legajo);
+    choferRepository.guardar(chofer);
+    return ResponseEntity.ok().build();
+  }
+
+  @Operation(
       summary = "Listar choferes",
       description = "Devuelve todos los choferes habilitados en el sistema logístico.")
   @ApiResponse(responseCode = "200", description = "Lista de choferes obtenida")
@@ -301,6 +313,26 @@ public class LogisticaController {
         .buscarPorId(id)
         .map(ResponseEntity::ok)
         .orElse(ResponseEntity.notFound().build());
+  }
+
+  @Operation(
+      summary = "Eliminar ruta no iniciada",
+      description =
+          "Elimina una ruta planificada u huérfana (ej. sin móvil asignado) siempre que aún no haya sido iniciada.")
+  @ApiResponse(responseCode = "204", description = "Ruta eliminada")
+  @ApiResponse(responseCode = "404", description = "Ruta no encontrada")
+  @ApiResponse(responseCode = "409", description = "No se puede eliminar una ruta ya iniciada")
+  @DeleteMapping("/rutas/{id}")
+  public ResponseEntity<Void> eliminarRuta(@PathVariable UUID id) {
+    var opt = rutaRepository.buscarPorId(id);
+    if (opt.isEmpty()) {
+      return ResponseEntity.notFound().build();
+    }
+    if (Boolean.TRUE.equals(opt.get().getIniciada())) {
+      return ResponseEntity.status(409).build();
+    }
+    rutaRepository.eliminarPorId(id);
+    return ResponseEntity.noContent().build();
   }
 
   // --- Confirmar y fallar entregas ---

@@ -8,7 +8,10 @@ import com.donatrack.donaciones.domain.entities.roles.Beneficiario;
 import com.donatrack.donaciones.domain.services.MatchmakerService;
 import com.donatrack.donaciones.infrastructure.adapters.out.persistence.entities.SolicitudOngEntity;
 import com.donatrack.donaciones.infrastructure.adapters.out.persistence.repositories.SolicitudOngJpaRepository;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,21 +66,32 @@ public class AsignacionBatchJob {
    * Se ejecuta todos los días a las 2 AM. Busca las donaciones En Depósito y usa el Matchmaker para
    * asignar automáticamente el mejor candidato posible.
    */
-  @org.springframework.scheduling.annotation.Async
   @Scheduled(cron = "0 0 2 * * ?")
   public void asignarDonacionesEnDeposito() {
     List<Donacion> donacionesPendientes =
         donacionRepository.buscarPorEstado(EstadoDonacion.EN_DEPOSITO);
     List<Beneficiario> beneficiariosDisponibles = beneficiarioRepository.buscarTodos();
+    if (donacionesPendientes == null
+        || donacionesPendientes.isEmpty()
+        || beneficiariosDisponibles == null
+        || beneficiariosDisponibles.isEmpty()) {
+      return;
+    }
+
+    Map<UUID, Integer> cargaPorBeneficiario = calcularCargaPorBeneficiario(donacionRepository);
 
     for (Donacion donacion : donacionesPendientes) {
       List<Beneficiario> sugerencias =
-          matchmakerService.obtenerSugerencias(donacion, beneficiariosDisponibles);
+          matchmakerService.obtenerSugerencias(
+              donacion, beneficiariosDisponibles, cargaPorBeneficiario);
 
       if (!sugerencias.isEmpty()) {
         Beneficiario mejorCandidato = sugerencias.get(0);
         donacion.asignar(mejorCandidato);
         mejorCandidato.getDonacionesAsignadas().add(donacion);
+        if (mejorCandidato.getId() != null) {
+          cargaPorBeneficiario.merge(mejorCandidato.getId(), 1, Integer::sum);
+        }
 
         donacionRepository.guardar(donacion);
 
@@ -100,6 +114,29 @@ public class AsignacionBatchJob {
         }
       }
     }
+  }
+
+  /** Calcula cuántas donaciones activas o entregadas ya recibió cada organización beneficiaria. */
+  public static Map<UUID, Integer> calcularCargaPorBeneficiario(
+      DonacionRepository donacionRepository) {
+    Map<UUID, Integer> carga = new HashMap<>();
+    if (donacionRepository == null) {
+      return carga;
+    }
+    List<Donacion> todas = donacionRepository.buscarTodas();
+    if (todas == null) {
+      return carga;
+    }
+    for (Donacion d : todas) {
+      if (d == null || d.getEntidadAsignada() == null || d.getEntidadAsignada().getId() == null) {
+        continue;
+      }
+      if (d.getEstado() == EstadoDonacion.VENCIDA) {
+        continue;
+      }
+      carga.merge(d.getEntidadAsignada().getId(), 1, Integer::sum);
+    }
+    return carga;
   }
 
   /**

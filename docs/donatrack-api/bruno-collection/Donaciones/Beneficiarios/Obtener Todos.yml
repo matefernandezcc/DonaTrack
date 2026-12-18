@@ -6,9 +6,9 @@ info:
 http:
   method: GET
   url: "{{donacionesUrl}}/api/beneficiarios"
-  body: none
-  auth: inherit
-
+  auth:
+    type: bearer
+    token: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJkZXNjcmlwY2lvbiI6IkNvbXByb21ldGlkb3MgY29uIHVuYSBsb2fDrXN0aWNhIHNvbGlkYXJpYSBlZmljaWVudGUgeSB0cmFuc3BhcmVudGUuIiwic3ViIjoiMmY5OThkNDItMjZmOC00Y2NmLWE1NTEtMjhiNGNkY2RhN2IyIiwidWJpY2FjaW9uIjoiQnVlbm9zIEFpcmVzLCBBcmdlbnRpbmEiLCJyb2xlcyI6WyJBRE1JTiJdLCJpc3MiOiJkb25hdHJhY2stYXV0aCIsIm5hbWUiOiJBZG1pbmlzdHJhZG9yIEdlbmVyYWwiLCJleHAiOjE3OTc1NjE1MjgsImlhdCI6MTc5NzU1NDMyOCwicGVyc29uYUlkIjoiYTIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwiZW1haWwiOiJhZG1pbkBkb25hdHJhY2sub3JnIiwidXNlcm5hbWUiOiJhZG1pbiJ9.sbUPqJyKUcNYYi71AEpTDroS92A-5hktDU0AZ_2k1tY
 
 runtime:
   assertions:
@@ -21,3 +21,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

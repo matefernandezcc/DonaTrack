@@ -103,4 +103,68 @@ public final class DepositosCatalogo {
     }
     return DEPOSITOS_ACTIVOS.get(0);
   }
+
+  /**
+   * Resuelve el punto de origen real (depósito elegido o retiro a domicilio) a partir de la
+   * descripción de la donación para trazar el recorrido correcto en el mapa.
+   */
+  public static OrigenLogistico resolverOrigenDesdeDescripcion(String descripcion) {
+    DepositoDTO central = DEPOSITOS_ACTIVOS.get(0);
+    if (descripcion == null || descripcion.isBlank()) {
+      return new OrigenLogistico(central.lat(), central.lng(), central.nombre());
+    }
+    String lower = descripcion.toLowerCase();
+
+    int idxRetiro = lower.indexOf("retiro en:");
+    if (idxRetiro >= 0) {
+      String dirRetiro = descripcion.substring(idxRetiro + "retiro en:".length()).trim();
+      double[] coords = resolverCoordenadaAproxCaba(dirRetiro);
+      String label =
+          dirRetiro.isBlank() ? "Retiro en domicilio" : "Retiro en domicilio (" + dirRetiro + ")";
+      return new OrigenLogistico(coords[0], coords[1], label);
+    }
+
+    for (DepositoDTO dep : DEPOSITOS_ACTIVOS) {
+      if (lower.contains(dep.nombre().toLowerCase())
+          || lower.contains(dep.barrio().toLowerCase())
+          || lower.contains(dep.direccion().toLowerCase())
+          || lower.contains(dep.id().toLowerCase())) {
+        return new OrigenLogistico(dep.lat(), dep.lng(), dep.nombre());
+      }
+    }
+    if (lower.contains("lacroze")) {
+      DepositoDTO d = buscarPorIdODefault("chacarita");
+      return new OrigenLogistico(d.lat(), d.lng(), d.nombre());
+    }
+    if (lower.contains("mozart") || lower.contains("lugano")) {
+      DepositoDTO d = buscarPorIdODefault("utn-lugano");
+      return new OrigenLogistico(d.lat(), d.lng(), d.nombre());
+    }
+    if (lower.contains("santa fe")) {
+      DepositoDTO d = buscarPorIdODefault("palermo");
+      return new OrigenLogistico(d.lat(), d.lng(), d.nombre());
+    }
+    if (lower.contains("cabildo")) {
+      DepositoDTO d = buscarPorIdODefault("belgrano");
+      return new OrigenLogistico(d.lat(), d.lng(), d.nombre());
+    }
+    if (lower.contains("rivadavia") || lower.contains("parque rivadavia")) {
+      DepositoDTO d = buscarPorIdODefault("caballito");
+      return new OrigenLogistico(d.lat(), d.lng(), d.nombre());
+    }
+    return new OrigenLogistico(central.lat(), central.lng(), central.nombre());
+  }
+
+  private static double[] resolverCoordenadaAproxCaba(String dir) {
+    String d = dir != null ? dir.toLowerCase() : "";
+    if (d.contains("corrientes")) return new double[] {-34.6033, -58.4274};
+    if (d.contains("santa fe") || d.contains("palermo")) return new double[] {-34.5888, -58.4213};
+    if (d.contains("cabildo") || d.contains("belgrano")) return new double[] {-34.5627, -58.4565};
+    if (d.contains("rivadavia") || d.contains("caballito")) return new double[] {-34.6181, -58.4333};
+    if (d.contains("mozart") || d.contains("lugano")) return new double[] {-34.6625, -58.4611};
+    if (d.contains("gascon") || d.contains("almagro")) return new double[] {-34.6061, -58.4239};
+    return new double[] {-34.6037, -58.4116};
+  }
+
+  public record OrigenLogistico(double lat, double lng, String nombre) {}
 }

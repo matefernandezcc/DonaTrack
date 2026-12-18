@@ -78,6 +78,8 @@
                         <select class="slds-select" id="unidadMedicion" name="unidadMedicion">
                           <option value="KILOS" selected>Kilos (kg)</option>
                           <option value="UNIDADES">Unidades (u)</option>
+                          <option value="PARES">Pares (calzado)</option>
+                          <option value="BULTOS">Bultos / Cajas</option>
                           <option value="LITROS">Litros (l)</option>
                         </select>
                       </div>
@@ -93,6 +95,7 @@
                         <select class="slds-select" id="subcategoria" name="nombreSubcategoria">
                           <option value="Alimentos No Perecederos" th:selected="${prefillCategoria == null || prefillCategoria == '' || prefillCategoria == 'No Perecederos' || prefillCategoria == 'Alimentos No Perecederos' || prefillCategoria == 'ALIMENTOS_NO_PERECEDEROS'}">Alimentos No Perecederos</option>
                           <option value="Ropa y Abrigo" th:selected="${prefillCategoria == 'Abrigo' || prefillCategoria == 'Ropa y Abrigo' || prefillCategoria == 'ABRIGO_INDUMENTARIA'}">Ropa y Abrigo</option>
+                          <option value="Calzado" th:selected="${prefillCategoria == 'Calzado'}">Calzado</option>
                           <option value="Higiene y Limpieza" th:selected="${prefillCategoria == 'Higiene' || prefillCategoria == 'Higiene y Limpieza'}">Higiene y Limpieza</option>
                           <option value="Mobiliario y Equipamiento" th:selected="${prefillCategoria == 'Mobiliario' || prefillCategoria == 'Mobiliario y Equipamiento' || prefillCategoria == 'MOBILIARIO_EQUIPAMIENTO'}">Mobiliario y Útiles Escolares</option>
                           <option value="Medicamentos" th:selected="${prefillCategoria == 'Medicamentos'}">Medicamentos y Primeros Auxilios</option>

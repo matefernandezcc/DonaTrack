@@ -69,6 +69,15 @@ public class LogisticaGateway {
     logisticaClient.post().uri("/api/choferes").body(chofer).retrieve().toBodilessEntity();
   }
 
+  public void actualizarChofer(String legajo, ChoferDto chofer) {
+    logisticaClient
+        .put()
+        .uri("/api/choferes/{legajo}", legajo)
+        .body(chofer)
+        .retrieve()
+        .toBodilessEntity();
+  }
+
   public void eliminarChofer(String legajo) {
     logisticaClient.delete().uri("/api/choferes/{legajo}", legajo).retrieve().toBodilessEntity();
   }
@@ -118,6 +127,10 @@ public class LogisticaGateway {
         .body(Map.of("legajoChofer", legajoChofer != null ? legajoChofer : ""))
         .retrieve()
         .toBodilessEntity();
+  }
+
+  public void eliminarRuta(UUID rutaId) {
+    logisticaClient.delete().uri("/api/rutas/{id}", rutaId).retrieve().toBodilessEntity();
   }
 
   public void confirmarEntrega(UUID idDonacion, List<String> fotos, String patenteCamion) {

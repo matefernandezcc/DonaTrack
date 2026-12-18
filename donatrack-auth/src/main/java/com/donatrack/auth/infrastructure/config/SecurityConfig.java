@@ -159,6 +159,17 @@ public class SecurityConfig {
                   .successHandler(
                       (request, response, authentication) -> {
                         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+                        String proveedor = "SOCIAL";
+                        if (authentication
+                                instanceof
+                                org.springframework.security.oauth2.client.authentication
+                                        .OAuth2AuthenticationToken
+                                    oauthToken
+                            && oauthToken.getAuthorizedClientRegistrationId() != null
+                            && !oauthToken.getAuthorizedClientRegistrationId().isBlank()) {
+                          proveedor =
+                              oauthToken.getAuthorizedClientRegistrationId().trim().toUpperCase();
+                        }
                         String email = oAuth2User.getAttribute("email");
                         String name = oAuth2User.getAttribute("name");
                         if (email == null) {
@@ -173,8 +184,19 @@ public class SecurityConfig {
                         Usuario usuario;
                         if (userOpt.isPresent()) {
                           usuario = userOpt.get();
+                          boolean modified = false;
                           if (usuario.getPersonaId() == null) {
                             usuario.setPersonaId(UUID.randomUUID());
+                            modified = true;
+                          }
+                          if (!"SOCIAL".equals(proveedor)
+                              && (usuario.getProveedorOAuth() == null
+                                  || "SOCIAL".equalsIgnoreCase(usuario.getProveedorOAuth())
+                                  || "LOCAL".equalsIgnoreCase(usuario.getProveedorOAuth()))) {
+                            usuario.setProveedorOAuth(proveedor);
+                            modified = true;
+                          }
+                          if (modified) {
                             usuario = usuarioRepository.save(usuario);
                           }
                         } else {
@@ -186,7 +208,7 @@ public class SecurityConfig {
                                   .nombre(name)
                                   .email(email)
                                   .rol(Rol.DONANTE)
-                                  .proveedorOAuth("SOCIAL")
+                                  .proveedorOAuth(proveedor)
                                   .personaId(UUID.randomUUID())
                                   .build();
                           usuario = usuarioRepository.save(usuario);

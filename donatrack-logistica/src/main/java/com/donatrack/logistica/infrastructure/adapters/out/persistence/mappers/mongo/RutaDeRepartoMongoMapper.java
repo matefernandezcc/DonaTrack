@@ -53,7 +53,12 @@ public final class RutaDeRepartoMongoMapper {
       Chofer ch = domain.getChofer();
       doc.setChoferId(ch.getId());
       doc.setChoferLegajo(ch.getLegajo());
-      doc.setChoferNombre(ch.getNombre());
+      String nombreCompleto = ch.getNombre() != null ? ch.getNombre().trim() : "";
+      if (ch.getApellido() != null && !ch.getApellido().isBlank()
+          && !nombreCompleto.toLowerCase().endsWith(ch.getApellido().trim().toLowerCase())) {
+        nombreCompleto = (nombreCompleto + " " + ch.getApellido().trim()).trim();
+      }
+      doc.setChoferNombre(nombreCompleto.isBlank() ? ch.getNombre() : nombreCompleto);
     } else {
       doc.setChoferId(null);
       doc.setChoferLegajo(null);

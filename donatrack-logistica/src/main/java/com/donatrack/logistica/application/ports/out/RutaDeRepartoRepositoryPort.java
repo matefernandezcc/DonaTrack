@@ -13,4 +13,6 @@ public interface RutaDeRepartoRepositoryPort {
   List<RutaDeReparto> obtenerTodas();
 
   void guardar(RutaDeReparto ruta);
+
+  default void eliminarPorId(UUID idRuta) {}
 }

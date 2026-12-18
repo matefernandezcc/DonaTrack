@@ -87,4 +87,27 @@ public class ImportadorCSVTest {
     assertNotNull(resultado);
     verify(mockRepository).obtenerTodas();
   }
+
+  @Test
+  public void testImportarCSVNormalizaTildesYBomUtf8() {
+    String csvContent =
+        "\uFEFFTipoPersona,TipoDoc,Documento,Nombre/Razón Social,Email,Teléfono\n"
+            + "HUMANA,DNI,32588477,Sofía García,sofíagarcía@gmail.com,+54 11 4155-9407\n"
+            + "JURIDICA,CUIT,30-52235350-3,Santa Fe Industrial Fundación,fundación@org.ar,+54 11 4000-0000\n";
+
+    Archivo archivo = new Archivo("donantes_bom.csv", csvContent.getBytes(StandardCharsets.UTF_8));
+    when(mockRepository.buscarPorEmail(anyString())).thenReturn(Optional.empty());
+
+    importador.importar(archivo);
+
+    var captor = org.mockito.ArgumentCaptor.forClass(Persona.class);
+    verify(mockRepository, times(2)).guardar(captor.capture());
+    List<Persona> guardadas = captor.getAllValues();
+
+    PersonaHumana sofia = (PersonaHumana) guardadas.get(0);
+    assertEquals("Sofia", sofia.getNombre());
+    assertEquals("Garcia", sofia.getApellido());
+    assertEquals("sofiagarcia@gmail.com", sofia.getEmail());
+    assertFalse(sofia.getNombre().contains("\uFFFD"));
+  }
 }

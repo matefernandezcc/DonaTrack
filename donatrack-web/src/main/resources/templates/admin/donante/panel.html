@@ -613,7 +613,7 @@
               <div th:if="${#lists.isEmpty(misDonaciones)}" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 28px 18px; text-align: center;">
                 <h3 style="font-weight: 700; color: #0f172a; font-size: 1.05rem; margin-bottom: 6px;">Aún no tenés donaciones en seguimiento</h3>
                 <p class="slds-text-body_small slds-text-color_weak" style="max-width: 480px; margin: 0 auto 14px;">
-                  Cuando registres una donación, acá vas a poder ver su código corto (#DT-XXXX), el estado del depósito, el matchmaking hacia una ONG y la entrega auditada.
+                  Cuando registres una donación, acá vas a poder ver su código corto (#DT-XXXX), el estado del depósito, la asignación hacia una ONG y la entrega auditada.
                 </p>
                 <a th:href="@{/app/donante/donaciones}" class="slds-button slds-button_brand">Registrar mi primera donación</a>
               </div>
@@ -642,6 +642,7 @@
                               style="font-size: 0.76rem; font-weight: 700; min-height: 28px; padding: 0 10px;">
                         Ver en mapa
                       </button>
+                      <span th:if="${don.pasoActual == 0}" class="slds-badge" style="background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-weight: 700;" th:text="${don.estadoLegible}">Vencida</span>
                       <span th:if="${don.pasoActual == 1}" class="slds-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-weight: 700;" th:text="${don.estadoLegible}">En Depósito</span>
                       <span th:if="${don.pasoActual == 2}" class="slds-badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700;" th:text="${don.estadoLegible}">Asignada a ONG</span>
                       <span th:if="${don.pasoActual == 3}" class="slds-badge" style="background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; font-weight: 700;" th:text="${don.estadoLegible}">Entregada</span>
@@ -655,9 +656,10 @@
                       <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
                         <span style="width: 24px; height: 24px; border-radius: 50%; background: #166534; color: #fff; font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">✓</span>
                         <div>
-                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">1. Registrada en Depósito</strong>
+                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;"
+                                  th:text="${don.esRetiroDomicilio == true ? '1. Retiro Coordinado' : '1. Registrada en Depósito'}">1. Registrada en Depósito</strong>
                           <span style="font-size: 0.78rem; color: #166534; font-weight: 600;"
-                                th:text="${don.pasoActual >= 2 ? 'Verificada y despachada' : 'En depósito · Lista para asignar'}">En depósito · Lista para asignar</span>
+                                th:text="${don.pasoActual >= 2 ? (don.esRetiroDomicilio == true ? 'Retirada y despachada' : 'Verificada y despachada') : (don.esRetiroDomicilio == true ? 'Retiro agendado · Lista para asignar' : 'En depósito · Lista para asignar')}">En depósito · Lista para asignar</span>
                         </div>
                       </div>
                       <!-- Etapa 2 -->
@@ -665,7 +667,7 @@
                         <span th:style="${don.pasoActual >= 2} ? 'width: 24px; height: 24px; border-radius: 50%; background: #0176d3; color: #fff; font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;' : 'width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0; color: #475569; font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;'"
                               th:text="${don.pasoActual >= 2 ? '✓' : '2'}">2</span>
                         <div>
-                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">2. Matchmaking &amp; ONG</strong>
+                          <strong style="display: block; font-size: 0.78rem; color: #0f172a;">2. Asignación a ONG</strong>
                           <span style="font-size: 0.78rem; color: #475569;" th:text="${don.ongAsignada}">En evaluación</span>
                         </div>
                       </div>

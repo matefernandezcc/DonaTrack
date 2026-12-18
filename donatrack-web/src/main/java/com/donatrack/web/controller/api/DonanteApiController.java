@@ -141,8 +141,16 @@ public class DonanteApiController {
                 estado = "PLANIFICADA";
               }
 
-              String destinoComedor = resolverDestinoComedor(
-                  donacionesPorId.get(idEntregaLower), nombresOngPorEmail, dirLimpia);
+              Map<String, Object> donMap = donacionesPorId.get(idEntregaLower);
+              String destinoComedor =
+                  resolverDestinoComedor(donMap, nombresOngPorEmail, dirLimpia);
+              String descDon =
+                  donMap != null && donMap.get("descripcion") != null
+                      ? donMap.get("descripcion").toString()
+                      : "";
+              var origen =
+                  com.donatrack.web.service.DepositosCatalogo.resolverOrigenDesdeDescripcion(
+                      descDon);
 
               entregasActivas.add(
                   new EntregaActivaDonanteDTO(
@@ -154,7 +162,10 @@ public class DonanteApiController {
                       destinoComedor,
                       lat,
                       lng,
-                      fecha));
+                      fecha,
+                      origen.lat(),
+                      origen.lng(),
+                      origen.nombre()));
             }
           }
         }
